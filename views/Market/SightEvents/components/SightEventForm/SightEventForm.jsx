@@ -63,7 +63,7 @@ const styles = theme => ({
   },
 });
 
-class SightEventForm extends React.Component {
+export class SightEventForm extends React.Component {
   constructor(props) {
     super(props);
 
@@ -81,6 +81,7 @@ class SightEventForm extends React.Component {
         .max(250, MAX_LENGTH_MESSAGE(250))
         .required(REQUIRED_FIELD_MESSAGE),
       published: yupBoolean(),
+      googleExportEnabled: yupBoolean(),
       ...seasonalClosureSchema,
       // generalAdmission: yupBoolen(),
       lead: yupString()
@@ -127,6 +128,7 @@ class SightEventForm extends React.Component {
       name: details.name || '',
       blocked: details.blocked || false,
       published: details.published || false,
+      googleExportEnabled: details.googleExportEnabled === true,
       seasonallyClosed: details.seasonallyClosed || false,
       seasonalClosureFrom: details.seasonalClosureFrom || '',
       seasonalClosureTo: details.seasonalClosureTo || '',
@@ -298,7 +300,7 @@ class SightEventForm extends React.Component {
               </GridItem>
               {isDefaultTranslation
                 && (
-                  <GridItem md={4} sm={4}>
+                  <GridItem md={3} sm={6}>
                     <Field
                       name="published"
                       render={switchProps => (
@@ -313,7 +315,7 @@ class SightEventForm extends React.Component {
               }
               {isDefaultTranslation
                 && (
-                  <GridItem md={4} sm={4}>
+                  <GridItem md={3} sm={6}>
                     <Field
                       name="blocked"
                       render={switchProps => (
@@ -326,7 +328,20 @@ class SightEventForm extends React.Component {
                   </GridItem>
                 )
               }
-              {isDefaultTranslation && <SeasonalClosureFields />}
+              {isDefaultTranslation && (
+                <GridItem md={3} sm={6}>
+                  <Field
+                    name="googleExportEnabled"
+                    render={switchProps => (
+                      <FormControlLabel
+                        control={<Switch {...fieldToSwitch(switchProps)} />}
+                        label="Eksport do Google"
+                      />
+                    )}
+                  />
+                </GridItem>
+              )}
+              {isDefaultTranslation && <SeasonalClosureFields switchGridProps={{ md: 3, sm: 6 }} />}
               <GridItem>
                 <Field name="lead" label="Warunki oferty" required component={TextField} {...commonProps} />
               </GridItem>
@@ -377,10 +392,10 @@ class SightEventForm extends React.Component {
                     </GridItem>
 
                       <GridItem md={6} sm={6}>
-                        <Field name="location.latitude" label="Szerokość geograficzna (lat)"  component={TextField} type="text" inputProps={{ inputMode: "decimal",  pattern: "[0-9\\.-]*", }} {...commonProps} />
+                        <Field name="location.latitude" label="Szerokość geograficzna (lat)" component={TextField} type="text" inputProps={{ inputMode: 'decimal', pattern: '[0-9.\\-]*' }} {...commonProps} />
                       </GridItem>
                       <GridItem md={6} sm={6}>
-                        <Field name="location.longitude" label="Długość geograficzna (lon)" component={TextField} type="text" inputProps={{ inputMode: "decimal",  pattern: "[0-9\\.-]*", }} {...commonProps} />
+                        <Field name="location.longitude" label="Długość geograficzna (lon)" component={TextField} type="text" inputProps={{ inputMode: 'decimal', pattern: '[0-9.\\-]*' }} {...commonProps} />
                       </GridItem>
                   </React.Fragment>
                 )

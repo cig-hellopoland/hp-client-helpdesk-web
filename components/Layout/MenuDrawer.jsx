@@ -15,11 +15,11 @@ const drawerWidth = 240;
 
 const styles = theme => ({
   root: {
-    minWidth: drawerWidth,
+    width: drawerWidth,
     flexShrink: 0,
   },
   drawerPaper: {
-    minWidth: drawerWidth,
+    width: drawerWidth,
   },
   toolbar: theme.mixins.toolbar,
 });

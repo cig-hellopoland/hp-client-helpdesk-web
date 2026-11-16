@@ -5,13 +5,10 @@ import classNames from 'classnames';
 
 const styles = {
   root: {
-    margin: '0 auto 0 240px',
+    flex: '1 1 0',
+    minWidth: 0,
     minHeight: '100vh',
     padding: [[72, 8, 8]],
-    width: '100%',
-  },
-  authenticated: {
-    margin: '0 auto',
   },
 };
 

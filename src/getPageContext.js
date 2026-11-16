@@ -7,6 +7,10 @@ import deepOrange from '@material-ui/core/colors/deepOrange';
 // A theme with custom primary and secondary color.
 // It's optional.
 const theme = createMuiTheme({
+  zIndex: {
+    // The fixed header spans the permanent sidebar (1200) and sits below dialogs (1300).
+    appBar: 1201,
+  },
   palette: {
     primary: teal,
     secondary: deepOrange,
@@ -26,8 +30,8 @@ function createPageContext() {
     sheetsManager: new Map(),
     // This is needed in order to inject the critical CSS.
     sheetsRegistry: new SheetsRegistry(),
-    // The standard class name generator.
-    generateClassName: createGenerateClassName(),
+    // Keep named Material UI classes stable when the server and browser mount sheets in a different order.
+    generateClassName: createGenerateClassName({ dangerouslyUseGlobalCSS: true }),
   };
 }
 

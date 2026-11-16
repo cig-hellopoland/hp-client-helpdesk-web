@@ -18,7 +18,7 @@ const Layout = ({
 }) => (
   <Fragment>
     <Header documentTitle={title} />
-    <Grid container>
+    <Grid container wrap="nowrap">
       <NoSsr>
         {isAuthenticated
           && (

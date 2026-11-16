@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+* Keep the sidebar at 240 px and resolve Material UI imports to one installation so menu items keep their spacing on the partner creation page.
+* Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
+* Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.
+
+## 1.6.7 — 2026-11-13
+
+* Keep the header above the sidebar and size the content to the space beside the menu.
+* Disable Google export from the offer list using the dedicated endpoint in HP backend 2.0.20.27.
+
+## 1.6.6 — 2026-11-04
+
+* Reset offer/attraction editors when record or parent changes; isolate category/tag create and edit pages to prevent leaking form state between routes.
+* Restore custom recurrence controls for monthly and multi-interval pools; preserve monthly days when changing the interval.
+* Preserve pool duration and entry-date offsets when moving the pool date; initialize default times on the selected day and prevent clearing required times into invalid dates.
+* Match pool-edit controls to existing API roles (including ROOT and partner/content managers; SUPPORT remains read-only).
+
+## 1.6.5 — 2026-11-04
+
+* Isolate offer create/edit page wrappers so client navigation cannot overwrite `getInitialProps` and lose the edited offer ID (which hides pool tabs).
+* Allow pool dates to recover from empty/invalid values without copying invalid hours; do not report an empty date as below the minimum. Keep recurrence end mode consistent and retain its date when switching to custom recurrence.
+* Add regression coverage for both page load orders, date recovery, time preservation and recurrence toggling.
+
+## 1.6.4 — 2026-11-03
+
+* Add bulk flag changes to partner, attraction and offer lists, including embedded partner attractions: select individual rows or all filtered results, set each flag to on/off/unchanged and review the selected IDs before applying.
+* Support partner blocking, attraction/offer publication, blocking and seasonal closure, plus offer Google export. Preserve each record's seasonal dates and unrelated content using a fresh default-language DTO.
+* Process updates sequentially with progress, stop control and partial-result reporting; retain failed/unprocessed selections, clear selections when filters change, respect existing roles and prevent duplicate submission.
+
+## 1.6.3 — 2026-11-02
+
+* Align all four offer switches in one row on desktop (`md=3`), two per row on tablets (`sm=6`) and one per row on phones. Keep seasonal dates below the switches and preserve the attraction form's existing layout.
+
+## 1.6.2 — 2026-11-02
+
+* Add the "Eksport do Google" (E2G) switch to offer settings in the default language, disabled by default, with persistence through the HP API and regression tests. Requires the HP database migration and backend 2.0.20.25 with DTO 1.3.20; no HT deployment is needed.
+
 * Add a "Sezonowo nieczynne" switch and optional inclusive date range to attraction and offer forms in the default language; validate dates and explain that the notice does not block ticket purchases.
 * Refresh assigned categories and tags after Formik finishes updating the offer form state, so additions and removals appear immediately.
 * Add regression tests for seasonal closure fields, date validation and category/tag updates.

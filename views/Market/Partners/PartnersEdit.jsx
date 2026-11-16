@@ -435,48 +435,6 @@ class PartnersEdit extends React.Component {
     });
   };
 
-  handleEmailResetFailure = () => {
-    const { clearUsersError } = this.props;
-
-    this.handleSnackbarOpen('Nie udało się zmienić hasła użytkownika Partnera.');
-
-    if (clearUsersError) {
-      clearUsersError();
-    }
-  }
-
-  handleEmailResetSuccess = () => {
-    const { itemId } = this.props;
-    const { selectedTranslation } = this.state;
-
-    if (itemId) {
-      this.handleFetchItem(itemId, selectedTranslation);
-    }
-  }
-
-  handleEmailReset = ({
-    email, partnerId, onFailure, onSuccess,
-  }) => {
-    const { resetEmail } = this.props;
-
-    resetEmail({
-      id: partnerId,
-      data: { email },
-      onFailure: () => {
-        this.handleEmailResetFailure();
-        if (onFailure) {
-          onFailure();
-        }
-      },
-      onSuccess: () => {
-        this.handleEmailResetSuccess();
-        if (onSuccess) {
-          onSuccess();
-        }
-      },
-    });
-  }
-
   handleSnackbarOpen = message => this.setState({
     snackbarOpen: true,
     snackbarMessage: typeof message === 'string' ? message : 'Wystąpił nieznany błąd.',
@@ -561,7 +519,6 @@ class PartnersEdit extends React.Component {
                 initialValues={this.getFormValues(item)}
                 language={selectedTranslation}
                 onSubmitSuccess={this.handleSubmitSuccess}
-                onResetEmailSuccess={this.handleEmailReset}
               />
             )
           }
@@ -670,7 +627,6 @@ PartnersEdit.propTypes = {
   }),
   partnerUshers: PropTypes.arrayOf(PropTypes.shape({})).isRequired,
   partnerUsers: PropTypes.arrayOf(PropTypes.shape({})).isRequired,
-  resetEmail: PropTypes.func.isRequired,
   router: PropTypes.shape({}).isRequired,
   setPartnerUserBlocked: PropTypes.func.isRequired,
   setPartnerUsherBlocked: PropTypes.func.isRequired,
@@ -715,7 +671,6 @@ const mapDispatchToProps = {
   fetchPartnerUshers: usersActions.fetchPartnerUshers,
   fetchPartnerUsers: usersActions.fetchPartnerUsers,
   fetchSights: sightsActions.fetchList,
-  resetEmail: usersActions.resetEmail,
   setPartnerUserBlocked: usersActions.setPartnerUserBlocked,
   setPartnerUsherBlocked: usersActions.setPartnerUsherBlocked,
   updatePartnerUsher: usersActions.updatePartnerUsher,

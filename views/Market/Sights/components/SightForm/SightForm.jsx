@@ -579,10 +579,10 @@ class SightForm extends React.Component {
                       <Field name="location.commune" label="Gmina" component={TextField} {...commonProps} />
                     </GridItem>
                     <GridItem md={6} sm={6}>
-                      <Field name="location.latitude" label="Szerokość geograficzna (lat)" component={TextField} type="text" inputProps={{ inputMode: "decimal",  pattern: "[0-9\\.-]*", }} {...commonProps} />
+                      <Field name="location.latitude" label="Szerokość geograficzna (lat)" component={TextField} type="text" inputProps={{ inputMode: 'decimal', pattern: '[0-9.\\-]*' }} {...commonProps} />
                     </GridItem>
                     <GridItem md={6} sm={6}>
-                      <Field  name="location.longitude"  label="Długość geograficzna (lon)" component={TextField}  inputProps={{ inputMode: "decimal",  pattern: "[0-9\\.-]*", }}  {...commonProps} />
+                      <Field name="location.longitude" label="Długość geograficzna (lon)" component={TextField} inputProps={{ inputMode: 'decimal', pattern: '[0-9.\\-]*' }} {...commonProps} />
                     </GridItem>
                     <GridItem>
                       <Field name="googlePlaceId" label="Google Place ID" component={TextField} {...commonProps} />

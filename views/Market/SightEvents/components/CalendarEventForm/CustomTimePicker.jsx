@@ -45,7 +45,7 @@ class CustomTimePicker extends Component {
           <TimePicker
             ampm={false}
             className={classes.timePicker}
-            clearable
+            clearable={false}
             margin="normal"
             onChange={this.handleChange(changeTypes.TIME)}
             value={date}

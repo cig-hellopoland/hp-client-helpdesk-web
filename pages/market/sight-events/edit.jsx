@@ -1,6 +1,9 @@
+import React from 'react';
 import SightEventEdit from 'views/Market/SightEvents/SightEventEdit';
 
-SightEventEdit.getInitialProps = ({ query }) => {
+const SightEventEditPage = props => <SightEventEdit key={props.itemId} {...props} />;
+
+SightEventEditPage.getInitialProps = ({ query }) => {
   const { itemId, partnerId, sightId } = query;
 
   return {
@@ -10,4 +13,4 @@ SightEventEdit.getInitialProps = ({ query }) => {
   };
 };
 
-export default SightEventEdit;
+export default SightEventEditPage;

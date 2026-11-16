@@ -5,22 +5,17 @@ import { connect } from 'react-redux';
 import _cloneDeep from 'lodash/cloneDeep';
 import _isEqual from 'lodash/isEqual';
 import addMinutes from 'date-fns/addMinutes';
+import addDays from 'date-fns/addDays';
+import differenceInCalendarDays from 'date-fns/differenceInCalendarDays';
 import addMonths from 'date-fns/addMonths';
 import differenceInMinutes from 'date-fns/differenceInMinutes';
 import format from 'date-fns/format';
-import getDate from 'date-fns/getDate';
-import getMonth from 'date-fns/getMonth';
-import getYear from 'date-fns/getYear';
 import isAfter from 'date-fns/isAfter';
 import isBefore from 'date-fns/isBefore';
-import isSameDay from 'date-fns/isSameDay';
-import setDate from 'date-fns/setDate';
+import isValid from 'date-fns/isValid';
 import setHours from 'date-fns/setHours';
 import setMinutes from 'date-fns/setMinutes';
-import setMonth from 'date-fns/setMonth';
-import setYear from 'date-fns/setYear';
 import parseISO from 'date-fns/parseISO';
-import subDays from 'date-fns/subDays';
 import subMinutes from 'date-fns/subMinutes';
 import {
   actions as ticketDefinitionsActions,
@@ -30,7 +25,7 @@ import {
 const DATE_FORMAT = "yyyy-MM-dd'T'HH:mm";
 const MIN_TIME_INTERVAL = 30;
 
-class CalendarEventController extends React.Component {
+export class CalendarEventController extends React.Component {
   constructor(props) {
     super(props);
     const { formData } = props;
@@ -110,8 +105,12 @@ class CalendarEventController extends React.Component {
   };
 
   getInitialFrequecyType = (frequencyData) => {
-    const { daysOfWeek, frequencyType } = frequencyData || {};
+    const { daysOfWeek, frequencyType, frequency } = frequencyData || {};
     let formType = frequencyType || 'NONE';
+
+    if (frequencyType && (Number(frequency || 1) !== 1 || frequencyType === 'MONTHLY')) {
+      return 'CUSTOM';
+    }
 
     if (frequencyType === 'WEEKLY') {
       if (_isEqual(daysOfWeek, [1, 2, 3, 4, 5])) {
@@ -132,8 +131,9 @@ class CalendarEventController extends React.Component {
 
   getValidEndDate = (endDate) => {
     let date = parseISO(endDate);
-    const morning = setMinutes(setHours(new Date(), 0), 30);
-    const today = setMinutes(setHours(new Date(), 23), 59);
+    const day = parseISO(this.initialDate);
+    const morning = setMinutes(setHours(day, 0), 30);
+    const today = setMinutes(setHours(day, 23), 59);
 
     if (isBefore(date, morning)) {
       date = morning;
@@ -148,8 +148,8 @@ class CalendarEventController extends React.Component {
 
   getValidStartDate = (startDate) => {
     let date = parseISO(startDate);
-    const evening = setMinutes(setHours(new Date(), 23), 29);
-    const today = setMinutes(setHours(new Date(), 0), 0);
+    const evening = setMinutes(setHours(date, 23), 29);
+    const today = setMinutes(setHours(date, 0), 0);
 
     if (isAfter(date, evening)) {
       date = evening;
@@ -207,6 +207,7 @@ class CalendarEventController extends React.Component {
     const { entryStartDateOffset, formData } = this.state;
     const key = this.getKeyFromEvent(event);
     const dateObj = this.getValueFromEvent(event);
+    if (!dateObj || !isValid(dateObj)) return;
     const dates = {};
 
     if (key === 'startDate') {
@@ -262,23 +263,18 @@ class CalendarEventController extends React.Component {
   handleFrequencyDataChange = (nextFrequencyData, frequencyType) => {
     const { formData, frequencyType: stateFrequencyType } = this.state;
     const stateFrequencyData = _cloneDeep(formData.frequencyData || {});
-    const { daysOfMonth, monthsOfYear } = stateFrequencyData;
     const type = frequencyType || stateFrequencyType;
     let frequencyData = null;
-
-    if (type !== 'WEEKLY' && daysOfMonth) {
-      delete stateFrequencyData.daysOfMonth;
-    }
-
-    if (type !== 'YEARLY' && monthsOfYear) {
-      delete stateFrequencyData.monthsOfYear;
-    }
 
     if (nextFrequencyData) {
       frequencyData = {
         ...stateFrequencyData,
         ...nextFrequencyData,
       };
+      // CUSTOM is a UI mode; retain fields using the actual API recurrence type.
+      if (frequencyData.frequencyType !== 'MONTHLY') delete frequencyData.daysOfMonth;
+      if (frequencyData.frequencyType !== 'WEEKLY') delete frequencyData.daysOfWeek;
+      if (frequencyData.frequencyType !== 'YEARLY') delete frequencyData.monthsOfYear;
     }
 
     this.handleChange({
@@ -288,6 +284,7 @@ class CalendarEventController extends React.Component {
         isCyclic: !!frequencyData,
       },
       frequencyType: type,
+      frequencyEndDateType: this.getInitialFrequencyTypeDate(frequencyData && frequencyData.endDate),
     });
   };
 
@@ -391,14 +388,11 @@ class CalendarEventController extends React.Component {
     const entryStartDateObj = parseISO(entryStartDate);
     const startDateObj = parseISO(startDate);
 
-    const year = getYear(dateObj);
-    const month = getMonth(dateObj);
-    const date = getDate(dateObj);
-
-    const eD = setDate(setMonth(setYear(endDateObj, year), month), date);
-    const eED = setDate(setMonth(setYear(entryEndDateObj, year), month), date);
-    const sD = setDate(setMonth(setYear(startDateObj, year), month), date);
-    const eSD = setDate(setMonth(setYear(entryStartDateObj, year), month), date);
+    const offset = differenceInCalendarDays(dateObj, startDateObj);
+    const eD = addDays(endDateObj, offset);
+    const eED = addDays(entryEndDateObj, offset);
+    const sD = addDays(startDateObj, offset);
+    const eSD = addDays(entryStartDateObj, offset);
 
     const dates = {
       endDate: this.getFormattedDate(eD),
@@ -406,10 +400,6 @@ class CalendarEventController extends React.Component {
       entryStartDate: this.getFormattedDate(eSD),
       startDate: this.getFormattedDate(sD),
     };
-
-    if (!isSameDay(entryStartDateObj, startDateObj)) {
-      dates.entryStartDate = this.getFormattedDate(subDays(parseISO(dates.entryStartDate), 1));
-    }
 
     this.handleChange({
       formData: {

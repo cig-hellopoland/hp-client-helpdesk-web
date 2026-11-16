@@ -1,9 +1,11 @@
+const path = require('path');
 const withPlugins = require('next-compose-plugins');
 const bundleAnalyzer = require('@zeit/next-bundle-analyzer');
 
 const configPath = process.env.CONFIG_PATH || './config/develop.config.js';
 // eslint-disable-next-line import/no-dynamic-require
 const config = require(configPath);
+const materialUiEntry = require.resolve('@material-ui/core');
 
 const bundleAnalyzerConfig = {
   analyzeServer: ['server', 'both'].includes(process.env.BUNDLE_ANALYZE),
@@ -24,6 +26,12 @@ const nextConfig = {
   serverRuntimeConfig: config.server,
   publicRuntimeConfig: config.public,
   poweredByHeader: false,
+  webpack(webpackConfig) {
+    // Resolve the package entry and component subpaths to the same Material UI installation.
+    webpackConfig.resolve.alias['@material-ui/core$'] = materialUiEntry;
+    webpackConfig.resolve.alias['@material-ui/core'] = path.dirname(materialUiEntry);
+    return webpackConfig;
+  },
 };
 
 module.exports = withPlugins([

@@ -42,6 +42,7 @@ import {
 import withAuth from 'services/auth/withAuth';
 import { DEFAULT_LANGUAGE } from 'utils/translations';
 import Layout from 'components/Layout';
+import BulkCatalogFlags from 'components/BulkCatalogFlags';
 import EmptyView from 'components/EmptyView';
 import ListingFilters, {
   getCollectionOptions,
@@ -628,7 +629,7 @@ class SightsList extends React.Component {
     ];
 
 
-    const content = (
+    const content = bulk => (
       <Grid container className={classes.root}>
         <Paper className={classes.paper}>
           <Grid container alignItems="center" justify="space-between" className={classes.toolbar}>
@@ -655,6 +656,7 @@ class SightsList extends React.Component {
               visibleCount={sortedList.length}
             />
           )}
+          {bulk.toolbar}
           {/* 1) Brak jakichkolwiek obiektów w systemie */}
           {!hasItems && !isFetching && (
             <EmptyView
@@ -678,6 +680,7 @@ class SightsList extends React.Component {
               ) : (
                 <Table aria-labelledby="items-list">
                   <SortableTableHead
+                    selection={bulk.header}
                     columns={columns}
                     order={order}
                     orderBy={orderBy}
@@ -688,6 +691,7 @@ class SightsList extends React.Component {
                       blocked, id: itemId, location, name, partnerName, published,
                     }) => (
                       <TableRow key={itemId} hover>
+                        {bulk.checkbox({ id: itemId, name })}
                         <TableCell className={classes.orderNunber}>{itemId}</TableCell>
                         <TableCell>{name}</TableCell>
                         <TableCell>{location && location.city}</TableCell>
@@ -858,7 +862,17 @@ class SightsList extends React.Component {
       </Grid>
     );
 
-    return embedded ? content : <Layout>{content}</Layout>;
+    return (
+      <BulkCatalogFlags
+        resource="sights"
+        items={sortedList}
+        scope={JSON.stringify({ ...filterValues, partnerId: this.props.partnerId })}
+        loading={isFetching}
+        onSaved={this.handleFetchItems}
+      >
+        {bulk => (embedded ? content(bulk) : <Layout>{content(bulk)}</Layout>)}
+      </BulkCatalogFlags>
+    );
   }
 }
 

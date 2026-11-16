@@ -9,7 +9,10 @@ jest.mock('components/Layout', () => ({ children }) => children);
 jest.mock('components/ContentTranslation', () => () => null);
 jest.mock('services/auth/withAuth', () => () => Component => Component);
 jest.mock('./components/SightEventMultimediaForm', () => () => null);
-jest.mock('./components/TicketPoolDefinitionsList', () => () => null);
+jest.mock('./components/TicketPoolDefinitionsList', () => {
+  const ReactModule = jest.requireActual('react');
+  return ({ canEdit }) => (canEdit ? ReactModule.createElement('button', {}, 'Dodaj pulę') : null);
+});
 jest.mock('./components/SightEventForm', () => {
   const ReactModule = jest.requireActual('react');
   const { Formik } = jest.requireActual('formik');
@@ -38,7 +41,7 @@ const categories = [
   { id: 5, label: 'Atrakcje', restricted: true },
 ];
 
-function setup() {
+function setup(overrides = {}) {
   const actions = {};
   [
     'changeDefaultTranslation', 'clearError', 'clearItem', 'createTicketPoolDefinition',
@@ -55,6 +58,7 @@ function setup() {
       profile={{ roles: ['ADMIN'] }}
       router={{ push: jest.fn() }}
       sightId={349}
+      {...overrides}
     />,
   );
 }
@@ -86,6 +90,16 @@ it('shows each tag immediately and saves the last selection with other form valu
   expect(mockSave.mock.calls[0][0]).toEqual(expect.objectContaining({
     name: 'Nowa oferta', sightId: 349, tags, categories: [],
   }));
+});
+
+it.each([
+  ['ROOT', true], ['ADMIN', true], ['SALESMAN', true],
+  ['HELPDESK_PARTNER_MANAGER', true], ['HELPDESK_CONTENT_MANAGER', true],
+  ['HELPDESK_SUPPORT', false],
+])('matches ticket pool API permissions for %s', (role, allowed) => {
+  const view = setup({ itemId: 7, item: { id: 7, partnerId: 12 }, profile: { roles: [role] } });
+  fireEvent.click(view.getByText('Pule produktów'));
+  expect(Boolean(view.queryByText('Dodaj pulę'))).toBe(allowed);
 });
 
 it('removes a tag immediately and makes it available to select again', async () => {

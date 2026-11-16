@@ -1,4 +1,5 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 import { Field } from 'formik';
 import { TextField } from 'formik-material-ui';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
@@ -6,12 +7,12 @@ import Switch from '@material-ui/core/Switch';
 import Typography from '@material-ui/core/Typography';
 import GridItem from 'components/GridItem';
 
-const SeasonalClosureFields = () => (
+const SeasonalClosureFields = ({ switchGridProps }) => (
   <Field
     name="seasonallyClosed"
     render={({ field, form }) => (
       <React.Fragment>
-        <GridItem md={4} sm={4}>
+        <GridItem {...switchGridProps}>
           <FormControlLabel
             label="Sezonowo nieczynne"
             control={(
@@ -62,5 +63,16 @@ const SeasonalClosureFields = () => (
     )}
   />
 );
+
+SeasonalClosureFields.propTypes = {
+  switchGridProps: PropTypes.shape({
+    md: PropTypes.number,
+    sm: PropTypes.number,
+  }),
+};
+
+SeasonalClosureFields.defaultProps = {
+  switchGridProps: { md: 4, sm: 4 },
+};
 
 export default SeasonalClosureFields;

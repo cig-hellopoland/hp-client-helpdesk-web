@@ -72,11 +72,11 @@ class DateTimePicker extends Component {
 
     if (type === changeTypes.DATE) {
       const { date } = this.props;
-      const currentDate = typeof date === 'string' ? parseISO(date) : date;
+      const currentDate = this.getDate(date);
 
       nextDateObj = new Date(dateObj);
-      nextDateObj = setMinutes(nextDateObj, getMinutes(currentDate));
-      nextDateObj = setHours(nextDateObj, getHours(currentDate));
+      nextDateObj = setMinutes(nextDateObj, currentDate ? getMinutes(currentDate) : 0);
+      nextDateObj = setHours(nextDateObj, currentDate ? getHours(currentDate) : 0);
     }
 
     if (onChange) {
@@ -95,8 +95,8 @@ class DateTimePicker extends Component {
     const maxDateInputValue = this.getDateInputValue(
       DatePickerProps && DatePickerProps.maxDate,
     ) || undefined;
-    const dateBeforeMin = minDateInputValue && dateInputValue < minDateInputValue;
-    const dateAfterMax = maxDateInputValue && dateInputValue > maxDateInputValue;
+    const dateBeforeMin = dateInputValue && minDateInputValue && dateInputValue < minDateInputValue;
+    const dateAfterMax = dateInputValue && maxDateInputValue && dateInputValue > maxDateInputValue;
     const dateError = dateBeforeMin || dateAfterMax;
     let dateHelperText;
 
@@ -134,7 +134,7 @@ class DateTimePicker extends Component {
           <TimePicker
             ampm={false}
             className={classes.timePicker}
-            clearable
+            clearable={false}
             margin="normal"
             onChange={this.handleChange(changeTypes.TIME)}
             value={date}
@@ -152,7 +152,7 @@ DateTimePicker.propTypes = {
   date: PropTypes.oneOfType([
     PropTypes.shape({}),
     PropTypes.string,
-  ]).isRequired,
+  ]),
   disabled: PropTypes.bool,
   DatePickerProps: PropTypes.shape({}),
   fullDay: PropTypes.bool,
@@ -165,6 +165,7 @@ DateTimePicker.propTypes = {
 };
 
 DateTimePicker.defaultProps = {
+  date: null,
   DatePickerProps: undefined,
   disabled: false,
   fullDay: false,

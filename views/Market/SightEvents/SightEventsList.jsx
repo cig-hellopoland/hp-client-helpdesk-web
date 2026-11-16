@@ -42,6 +42,7 @@ import {
 import withAuth from 'services/auth/withAuth';
 import { DEFAULT_LANGUAGE } from 'utils/translations';
 import Layout from 'components/Layout';
+import BulkCatalogFlags from 'components/BulkCatalogFlags';
 import EmptyView from 'components/EmptyView';
 import ListingFilters, {
   getCollectionOptions,
@@ -609,6 +610,14 @@ class SightEventsList extends React.Component {
     ];
 
     return (
+      <BulkCatalogFlags
+        resource="sight-events"
+        items={sortedList}
+        scope={JSON.stringify(filterValues)}
+        loading={isFetching}
+        onSaved={this.handleFetchItems}
+      >
+        {bulk => (
       <Layout>
         <Grid container className={classes.root}>
           <Paper className={classes.paper}>
@@ -637,6 +646,7 @@ class SightEventsList extends React.Component {
                 visibleCount={sortedList.length}
               />
             )}
+            {bulk.toolbar}
             {/* 1) Brak jakichkolwiek wydarzeń w systemie */}
             {!hasItems && !isFetching && (
              <EmptyView
@@ -659,6 +669,7 @@ class SightEventsList extends React.Component {
                ) : (
                  <Table aria-labelledby="items-list">
                    <SortableTableHead
+                     selection={bulk.header}
                      columns={tableColumns}
                      order={order}
                      orderBy={orderBy}
@@ -669,6 +680,7 @@ class SightEventsList extends React.Component {
                       blocked, id: itemId, location, name, partnerName, published,
                     }) => (
                       <TableRow key={itemId} hover>
+                        {bulk.checkbox({ id: itemId, name })}
                         <TableCell className={classes.orderNunber}>{itemId}</TableCell>
                         <TableCell>{name}</TableCell>
                         <TableCell>{location && location.city}</TableCell>
@@ -841,6 +853,8 @@ class SightEventsList extends React.Component {
           </Paper>
         </Grid>
       </Layout>
+        )}
+      </BulkCatalogFlags>
     );
   }
 }

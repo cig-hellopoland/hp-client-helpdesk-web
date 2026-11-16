@@ -1,4 +1,5 @@
 import parseReduxLogic from 'utils/parseReduxLogic';
+import { logic as bulkCatalogFlagsLogic } from 'redux/bulkCatalogFlags';
 import { logic as bookingLogic } from '@hello-poland/commons/redux/bookings';
 import { logic as categoriesLogic } from '@hello-poland/commons/redux/categories';
 import { logic as categoriesOrderLogic } from 'redux/categoriesOrder';
@@ -16,6 +17,7 @@ import { logic as ticketTypesLogic } from 'redux/ticketTypes';
 import { logic as usersLogic } from 'redux/users';
 
 export default parseReduxLogic({
+  bulkCatalogFlagsLogic,
   bookingLogic,
   categoriesLogic,
   categoriesOrderLogic,

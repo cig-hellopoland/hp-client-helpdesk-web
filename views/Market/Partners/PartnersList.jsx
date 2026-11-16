@@ -9,6 +9,7 @@ import Button from '@material-ui/core/Button';
 import Grid from '@material-ui/core/Grid';
 import IconButton from '@material-ui/core/IconButton';
 import Layout from 'components/Layout';
+import BulkCatalogFlags from 'components/BulkCatalogFlags';
 import LinearProgress from '@material-ui/core/LinearProgress';
 import Menu from '@material-ui/core/Menu';
 import MenuItem from '@material-ui/core/MenuItem';
@@ -331,6 +332,14 @@ const extraFilters = [{
   ],
 }];
     return (
+      <BulkCatalogFlags
+        resource="partners"
+        items={sortedList}
+        scope={JSON.stringify(filterValues)}
+        loading={isFetching}
+        onSaved={this.handleFetchItems}
+      >
+        {bulk => (
      <Layout>
        <Grid container className={classes.root}>
           <Paper className={classes.paper}>
@@ -397,9 +406,12 @@ const extraFilters = [{
             </Grid>
           )}
 
+{bulk.toolbar}
+
 {hasItems && sortedList.length > 0 && (
   <Table aria-labelledby="tableTitle">
     <SortableTableHead
+      selection={bulk.header}
       columns={tableColumns}
       order={order}
       orderBy={orderBy}
@@ -409,6 +421,7 @@ const extraFilters = [{
                     {
                       sortedList.map(partner => (
                         <TableRow key={partner.id} hover>
+                          {bulk.checkbox(partner)}
                           <TableCell>{partner.id}</TableCell>
                           <TableCell>{partner.name}</TableCell>
                           <TableCell>{partner.p24MerchantId}</TableCell>
@@ -463,6 +476,8 @@ const extraFilters = [{
           </Paper>
         </Grid>
       </Layout>
+        )}
+      </BulkCatalogFlags>
     );
   }
 }

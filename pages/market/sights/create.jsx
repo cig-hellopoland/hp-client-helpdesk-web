@@ -1,7 +1,7 @@
 import React from 'react';
 import SightEdit from 'views/Market/Sights/SightEdit';
 
-const SightCreatePage = props => <SightEdit {...props} />;
+const SightCreatePage = props => <SightEdit key={props.partnerId} {...props} />;
 
 SightCreatePage.getInitialProps = ({ query }) => ({
   itemId: null,

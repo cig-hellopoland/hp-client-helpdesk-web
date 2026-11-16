@@ -639,7 +639,7 @@ export class SightEventEdit extends React.Component {
       'HELPDESK_PARTNER_MANAGER',
       'HELPDESK_CONTENT_MANAGER',
     ].some(role => roles.includes(role));
-    const canEditTicketPools = roles.includes('ADMIN') || roles.includes('SALESMAN');
+    const canEditTicketPools = canEditOfferContent;
 
     const multimedia = item
       ? this.getMultimediaFromItem(item)

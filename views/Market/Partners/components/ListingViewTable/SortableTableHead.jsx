@@ -7,7 +7,7 @@ import TableSortLabel from '@material-ui/core/TableSortLabel';
 import Tooltip from '@material-ui/core/Tooltip';
 
 function SortableTableHead({
-  columns, onRequestSort, order, orderBy, TooltipProps,
+  columns, onRequestSort, order, orderBy, TooltipProps, selection,
 }) {
   const createSortHandler = property => (event) => {
     onRequestSort(event, property);
@@ -16,6 +16,7 @@ function SortableTableHead({
   return (
     <TableHead>
       <TableRow>
+        {selection}
         {columns.map(({
           align, id: columnId, label, sortable, ...columnProps
         }) => (
@@ -46,6 +47,7 @@ function SortableTableHead({
 }
 
 SortableTableHead.propTypes = {
+  selection: PropTypes.node,
   columns: PropTypes.arrayOf(PropTypes.shape({
     id: PropTypes.string.isRequired,
     label: PropTypes.string.isRequired,
@@ -58,6 +60,7 @@ SortableTableHead.propTypes = {
 };
 
 SortableTableHead.defaultProps = {
+  selection: null,
   order: 'asc',
   orderBy: 'id',
   TooltipProps: null,

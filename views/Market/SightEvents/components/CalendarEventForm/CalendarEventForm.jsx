@@ -110,7 +110,6 @@ const basicFrequencies = [
   {
     frequencyData: {
       daysOfWeek: [],
-      endDate: null,
       frequency: 1,
       frequencyType: 'DAILY',
     },

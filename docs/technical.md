@@ -4,6 +4,44 @@ Stan lokalnego kodu: **31.10.2026**. [Referencja frontendu](frontend-reference.m
 
 ## Architektura wykonania
 
+### Menu przy tworzeniu partnera (12.11.2026)
+
+Przy bezpośrednim otwarciu formularza tworzenia partnera druga kopia stylów Material UI zerowała odstępy pozycji w menu. Panel miał ustawione minimum 240 px i w lokalnym odtworzeniu rozszerzał się do ok. 833 px, zasłaniając formularz. Webpack w `next.config.js` kieruje importy pakietu Material UI i jego komponentów do tej samej instalacji. Panel menu i jego kontener w `MenuDrawer` mają stałą szerokość 240 px.
+
+Na lokalnej kompilacji produkcyjnej w Chrome sprawdzono szerokość menu, odstępy pozycji i położenie formularza przy 1280 i 2346 px. Przełączniki oferty sprawdzono ponownie przy 390, 800 i 1296 px, wraz z odsłanianiem dat sezonowości. Build i 254 testy Jest przeszły. Do wdrożenia jest `hp-client-helpdesk-web`.
+
+### Przełączniki w edycji oferty (12.11.2026)
+
+Po bezpośrednim otwarciu edycji oferty HTML zachowywał numeryczne klasy JSS z serwera. Przeglądarka przypisywała część tych samych nazw innym regułom, przez co przełączniki pokazywały zwykłe checkboxy, a etykiety układały się w kolumnie. Generator w `src/getPageContext.js` używa teraz stałych nazw opartych na nazwie komponentu i reguły Material UI. W formularzach ofert i obiektów zapisano myślnik jako `\-` we wzorcu pól szerokości i długości geograficznej, zgodnie ze składnią HTML `pattern`.
+
+W lokalnej kompilacji produkcyjnej sprawdzono w Chrome bezpośrednie wejście do edycji z testowymi odpowiedziami API, układ przełączników przy 1296, 800 i 390 px, włączanie i wyłączanie pól dat sezonowości oraz powrót z zakładki „Kategorie”. Przeglądarka przyjęła dodatnią i ujemną współrzędną bez błędu składni wzorca. Build Next.js oraz 254 testy Jest zakończyły się poprawnie.
+
+Do wdrożenia wystarczy przebudować i wdrożyć `hp-client-helpdesk-web`. Odbiór na serwerze obejmuje bezpośrednie otwarcie edycji istniejącej oferty i sprawdzenie czterech przełączników po załadowaniu strony.
+
+### Dalsza kontrola formularzy — HelpDesk 1.6.6 (4.11.2026)
+
+Uzupełniono reset formularzy przy zmianie rekordu, obsługę cykliczności i przesuwania dat pul oraz zgodność przycisków pul z uprawnieniami backendu. [Zakres i wyniki kontroli](2026-11-04-dalsza-kontrola-formularzy.md).
+
+### Edycja ofert i daty pul — HelpDesk 1.6.5 (4.11.2026)
+
+Usunięto współdzielenie `getInitialProps` stron tworzenia i edycji oferty, które zależnie od kolejności nawigacji gubiło ID i zakładki edycji. Poprawiono obsługę pustych/niepoprawnych dat puli oraz zgodność wyboru końca powtarzania z datą. [Diagnoza i testy regresji](2026-11-04-regresja-oferty-pule-daty.md).
+
+### Operacje masowe — HelpDesk 1.6.4 (3.11.2026)
+
+Listy partnerów, obiektów (również w karcie partnera) i ofert mają zaznaczanie wierszy oraz wspólny formularz zmiany flag. Zaznaczenie całej listy obejmuje wyniki aktualnego filtra; zmiana filtrów czyści zaznaczenie. Każda flaga ma wybór „Bez zmian / Włącz / Wyłącz”. Zapis korzysta z istniejącego API i ról. Szczegóły, ograniczenia i odbiór: [operacje masowe](2026-11-03-operacje-masowe-flagi.md).
+
+### E2G — HelpDesk 1.6.2 (2.11.2026)
+
+Aktualizacja **1.6.3 (2.11.2026)**: cztery przełączniki oferty mają po 3 z 12 kolumn od breakpointu `md` (960 px), dzięki czemu mieszczą się w jednym wierszu. Na `sm` zajmują po 6 kolumn (dwa w wierszu), na `xs` po 12. `SeasonalClosureFields` przyjmuje `switchGridProps` wyłącznie dla szerokości swojego przełącznika; domyślne `md=4, sm=4` zachowują układ formularza obiektu. Daty sezonowości pozostają poniżej przełączników. Wdrożenie tej korekty wymaga tylko HelpDesku 1.6.3, bez kolejnej migracji i zmiany backendu.
+
+[SightEventForm](../views/Market/SightEvents/components/SightEventForm/SightEventForm.jsx) zawiera przełącznik „Eksport do Google” obok pozostałych ustawień oferty. Formik inicjalizuje `googleExportEnabled` jako `false`, odczytuje zapisane `true` z API i wysyła aktualną wartość przy zapisie formularza. Przełącznik jest widoczny tylko w języku domyślnym, a ustawienie wspólne dla tłumaczeń.
+
+Flaga informacyjna E2G wyznacza zakres procesu eksportu; nie wysyła oferty do Google i nie zmienia sprzedaży. Wymaga migracji `sightevent.google_export_enabled` w bazie HP i backendu `2.0.20.25` z DTO `1.3.20`. Flaga pozostaje w HP, bez wdrażania HT. Kolejność: baza HP → DTO (budowanie backendu) → backend → HelpDesk.
+
+Testy `SightEventForm.test.jsx` sprawdzają domyślne wyłączenie, utworzenie z `true`, odczyt zapisu, wyłączenie z `false` i ukrycie w tłumaczeniu. Razem z `SeasonalClosureFields.test.jsx`: 5 testów zaliczonych 2.11.2026; nie potwierdza to wdrożenia ani odbioru w przeglądarce.
+
+### Przepływ aplikacji
+
 ```mermaid
 flowchart LR
     HTTP[HTTP] --> EXPRESS[server/server.js: Express]

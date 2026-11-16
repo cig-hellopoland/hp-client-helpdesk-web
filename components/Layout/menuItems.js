@@ -8,6 +8,7 @@ import PeopleIcon from '@material-ui/icons/People';
 import PlaceIcon from '@material-ui/icons/Place';
 import ShoppingCartIcon from '@material-ui/icons/ShoppingCart';
 import SettingsApplicationsIcon from '@material-ui/icons/SettingsApplications';
+import ExtensionIcon from '@material-ui/icons/Extension';
 
 export default [
   {
@@ -36,6 +37,9 @@ export default [
   },
   {
     label: 'Helpdesk',
+  },
+  {
+    label: 'Integracje', href: '/helpdesk/integrations/biledo', Icon: ExtensionIcon, roles: ['ADMIN', 'ROOT'],
   },
   {
     label: 'Promocje', href: '/helpdesk/promotions', Icon: LocalOfferIcon, roles: ['ADMIN', 'ROOT'],

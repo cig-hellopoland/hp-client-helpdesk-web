@@ -2,6 +2,8 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { ReactReduxContext } from 'react-redux';
 import Button from '@material-ui/core/Button';
+import Checkbox from '@material-ui/core/Checkbox';
+import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Grid from '@material-ui/core/Grid';
 import Paper from '@material-ui/core/Paper';
 import TextField from '@material-ui/core/TextField';
@@ -29,13 +31,17 @@ class BiledoDraftForm extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      sightId: '',
-      sight: null,
+      sightId: props.linkedSight ? String(props.linkedSight.id) : '',
+      sight: props.linkedSight,
+      offerId: '',
       name: props.event.name || '',
       price: '',
       busy: false,
       error: null,
       result: null,
+      enabled: false,
+      saved: null,
+      variants: [],
     };
   }
 
@@ -71,7 +77,7 @@ class BiledoDraftForm extends React.Component {
   submit = async (event) => {
     event.preventDefault();
     const {
-      sight, name, price, busy, result,
+      sight, name, price, offerId, busy, result,
     } = this.state;
     const {
       partner, event: item, term, variant,
@@ -88,11 +94,14 @@ class BiledoDraftForm extends React.Component {
         variant: variant.uuid,
         offerName: name.trim(),
         retailPriceMinor: priceMinor,
+        ...(offerId ? { offerId: Number(offerId) } : {}),
       });
       if (!data || !data.offerId || !data.ticketRef) {
         throw new Error('Nieprawidłowa odpowiedź HP.');
       }
-      if (this.mounted) this.setState({ result: data, busy: false });
+      if (this.mounted) {
+        this.setState({ result: data, enabled: data.enabled === true, busy: false });
+      }
     } catch (error) {
       if (this.mounted) {
         this.setState({ busy: false, error: errorMessage(error, 'Nie udało się zapisać oferty.') });
@@ -100,17 +109,100 @@ class BiledoDraftForm extends React.Component {
     }
   };
 
+  saveSettings = async (event) => {
+    event.preventDefault();
+    const {
+      result, price, enabled, busy,
+    } = this.state;
+    const retailPriceMinor = priceInMinor(price);
+    if (busy || !result || !retailPriceMinor) return;
+    this.setState({ busy: true, error: null, saved: null });
+    try {
+      const path = `/integrations/biledo/offers/${result.offerId}/variants/${result.ticketRef}`;
+      await this.getHttpClient().put(path, { retailPriceMinor, enabled });
+      if (this.mounted) this.setState({ busy: false, saved: 'Zapisano ustawienia wariantu.' });
+    } catch (error) {
+      if (this.mounted) {
+        this.setState({ busy: false, error: errorMessage(error, 'Nie udało się zmienić wariantu.') });
+      }
+    }
+  };
+
+  publish = async (published) => {
+    const { result, busy } = this.state;
+    if (busy || !result) return;
+    this.setState({ busy: true, error: null, saved: null });
+    try {
+      await this.getHttpClient().put(
+        `/integrations/biledo/offers/${result.offerId}/publication`, { published },
+      );
+      if (this.mounted) {
+        const saved = published ? 'Opublikowano ofertę w HP.' : 'Wycofano publikację oferty.';
+        this.setState({ busy: false, saved });
+      }
+    } catch (error) {
+      if (this.mounted) {
+        this.setState({ busy: false, error: errorMessage(error, 'Nie udało się zmienić publikacji.') });
+      }
+    }
+  };
+
+  loadVariants = async () => {
+    const { offerId } = this.state;
+    this.setState({ busy: true, error: null, variants: [] });
+    try {
+      const { data } = await this.getHttpClient().get(`/integrations/biledo/offers/${offerId}/variants`);
+      if (this.mounted) {
+        this.setState({ busy: false, variants: Array.isArray(data) ? data : [] });
+      }
+    } catch (error) {
+      if (this.mounted) {
+        this.setState({ busy: false, error: errorMessage(error, 'Nie udało się odczytać wariantów.') });
+      }
+    }
+  };
+
+  selectExisting = (option) => {
+    const { offerId } = this.state;
+    this.setState({
+      result: { offerId, ticketRef: option.ticketRef },
+      price: (option.priceMinor / 100).toFixed(2),
+      enabled: option.enabled,
+      saved: option.syncStatus ? `Synchronizacja ${option.syncStatus} · ${option.checkedAt || ''}` : null,
+    });
+  };
+
+  inspectVariant = async () => {
+    const { result } = this.state;
+    this.setState({ busy: true, error: null, saved: null });
+    try {
+      const path = `/integrations/biledo/offers/${result.offerId}/variants/${result.ticketRef}`;
+      const { data } = await this.getHttpClient().get(path);
+      if (this.mounted) {
+        const state = data.syncStatus || 'oczekuje na sprawdzenie';
+        this.setState({ busy: false, saved: `Synchronizacja ${state} · ${data.checkedAt || ''}` });
+      }
+    } catch (error) {
+      if (this.mounted) {
+        this.setState({ busy: false, error: errorMessage(error, 'Nie udało się odczytać synchronizacji.') });
+      }
+    }
+  };
+
   render() {
     const { variant } = this.props;
     const {
-      sightId, sight, name, price, busy, error, result,
+      sightId, sight, offerId, name, price, busy, error, result, enabled, saved, variants,
     } = this.state;
     const validSightId = /^[1-9]\d*$/.test(sightId) && Number.isSafeInteger(Number(sightId));
-    const canSave = sight && priceInMinor(price) && name.trim() && name.trim().length <= 255;
+    const validOfferId = /^[1-9]\d*$/.test(offerId) && Number.isSafeInteger(Number(offerId));
+    const canSave = sight && priceInMinor(price) && name.trim() && name.trim().length <= 255
+      && (!offerId || validOfferId);
     return (
       <Paper component="section" style={{ padding: 16, marginBottom: 16 }}>
         <Typography variant="h6" component="h2" gutterBottom>Zapisz ofertę roboczą w HP</Typography>
         <Typography gutterBottom>{variant.name || 'Wybrany wariant Biledo'}</Typography>
+        {!result && (
         <form onSubmit={this.submit}>
           <Grid container spacing={16} alignItems="flex-end">
             <Grid item xs={8}>
@@ -135,6 +227,25 @@ class BiledoDraftForm extends React.Component {
               </Button>
             </Grid>
             {sight && <Grid item xs={12}><Typography>{sight.name}</Typography></Grid>}
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                label="ID istniejącej oferty Biledo (opcjonalne)"
+                value={offerId}
+                disabled={busy}
+                onChange={event => this.setState({
+                  offerId: event.target.value.trim(), variants: [],
+                })}
+              />
+              <Button type="button" disabled={busy || !validOfferId} onClick={this.loadVariants}>
+                Wczytaj zapisane warianty
+              </Button>
+              {variants.map(option => (
+                <Button type="button" key={option.ticketRef} onClick={() => this.selectExisting(option)}>
+                  {`${option.name} · ${new Date(option.entryAt).toLocaleString('pl-PL')}`}
+                </Button>
+              ))}
+            </Grid>
             <Grid item xs={12} sm={7}>
               <TextField
                 fullWidth
@@ -162,6 +273,7 @@ class BiledoDraftForm extends React.Component {
             </Grid>
           </Grid>
         </form>
+        )}
         {error && <Typography role="alert" color="error">{error}</Typography>}
         {result && (
           <Typography role="status" style={{ marginTop: 12 }}>
@@ -169,6 +281,40 @@ class BiledoDraftForm extends React.Component {
             {result.offerId}
             .
           </Typography>
+        )}
+        {result && (
+          <form onSubmit={this.saveSettings}>
+            <TextField
+              fullWidth
+              label="Cena detaliczna w PLN"
+              value={price}
+              disabled={busy}
+              onChange={event => this.setState({ price: event.target.value })}
+            />
+            <FormControlLabel
+              label="Wariant włączony"
+              control={(
+                <Checkbox
+                  checked={enabled}
+                  disabled={busy}
+                  onChange={
+                event => this.setState({ enabled: event.target.checked })
+              }
+                />
+)}
+            />
+            <Button type="submit" color="primary" disabled={busy || !priceInMinor(price)}>
+              Zapisz ustawienia
+            </Button>
+            <Button type="button" disabled={busy} onClick={() => this.publish(true)}>Opublikuj</Button>
+            <Button type="button" disabled={busy} onClick={() => this.publish(false)}>
+              Wycofaj publikację
+            </Button>
+            <Button type="button" disabled={busy} onClick={this.inspectVariant}>
+              Sprawdź synchronizację
+            </Button>
+            {saved && <Typography role="status">{saved}</Typography>}
+          </form>
         )}
       </Paper>
     );
@@ -185,6 +331,8 @@ BiledoDraftForm.propTypes = {
   event: catalogItem.isRequired,
   term: catalogItem.isRequired,
   variant: catalogItem.isRequired,
+  linkedSight: PropTypes.shape({ id: PropTypes.number, name: PropTypes.string }),
 };
 
+BiledoDraftForm.defaultProps = { linkedSight: null };
 export default BiledoDraftForm;

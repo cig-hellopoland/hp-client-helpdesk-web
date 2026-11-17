@@ -8,6 +8,8 @@ import { selectors as profileSelectors } from 'redux/profile';
 import withAuth from 'services/auth/withAuth';
 import CatalogList from './BiledoCatalogList';
 import BiledoDraftForm from './BiledoDraftForm';
+import BiledoLinkForm from './BiledoLinkForm';
+import BiledoOrderPanel from './BiledoOrderPanel';
 
 const api = '/integrations/biledo';
 const dateTime = new Intl.DateTimeFormat('pl-PL', {
@@ -40,13 +42,13 @@ function priceLabel(item) {
 
 class BiledoCatalogView extends React.Component {
   state = {
-    partner: null, event: null, term: null, variant: null,
+    partner: null, event: null, term: null, variant: null, venue: null, linkedSight: null,
   };
 
   render() {
     const { profile } = this.props;
     const {
-      partner, event, term, variant,
+      partner, event, term, variant, venue, linkedSight,
     } = this.state;
     const roles = (profile && profile.roles) || [];
     const allowed = roles.some(role => role === 'ADMIN' || role === 'ROOT');
@@ -60,21 +62,45 @@ class BiledoCatalogView extends React.Component {
         {allowed && (
         <Grid container spacing={16}>
           <Grid item xs={12} md={5}>
+            <BiledoOrderPanel />
             <CatalogList
               title="Partnerzy Biledo"
               path={`${api}/partners`}
               selected={partner && partner.uuid}
               secondary={item => availability(item.available)}
               onSelect={item => this.setState({
-                partner: item, event: null, term: null, variant: null,
+                partner: item,
+                event: null,
+                term: null,
+                variant: null,
+                venue: null,
+                linkedSight: null,
               })}
             />
+            {partner && (
+              <BiledoLinkForm
+                key={partner.uuid}
+                partner
+                name={partner.name || partner.uuid}
+                path={`${partnerPath}/link`}
+              />
+            )}
             {partner && (
               <CatalogList
                 key={`${partnerPath}/venues`}
                 title={`Miejsca · ${partner.name || partner.uuid}`}
                 path={`${partnerPath}/venues`}
                 secondary={item => [item.city, item.address].filter(Boolean).join(', ')}
+                selected={venue && venue.uuid}
+                onSelect={item => this.setState({ venue: item, linkedSight: null })}
+              />
+            )}
+            {venue && (
+              <BiledoLinkForm
+                key={venue.uuid}
+                name={venue.name || venue.uuid}
+                path={`${partnerPath}/venues/${venue.uuid}/link`}
+                onLinked={item => this.setState({ linkedSight: item })}
               />
             )}
           </Grid>
@@ -124,11 +150,13 @@ class BiledoCatalogView extends React.Component {
             )}
             {variant && (
               <BiledoDraftForm
-                key={`${term.uuid}/${variant.uuid}`}
+                key={`${term.uuid}/${variant.uuid}/${linkedSight ? linkedSight.id : ''}`}
                 partner={partner}
                 event={event}
                 term={term}
                 variant={variant}
+                linkedSight={term.venue_uuid && venue && term.venue_uuid === venue.uuid
+                  ? linkedSight : null}
               />
             )}
           </Grid>

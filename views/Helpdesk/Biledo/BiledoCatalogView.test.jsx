@@ -11,13 +11,13 @@ jest.mock('redux/profile', () => ({
 }));
 
 const api = '/integrations/biledo';
-function openView(roles, get) {
+function openView(roles, get, post) {
   const store = createStore(() => ({ profile: { roles } }));
-  store.logicMiddleware = { httpClient: { get } };
+  store.logicMiddleware = { httpClient: { get, post } };
   return render(<Provider store={store}><BiledoCatalogView /></Provider>);
 }
 
-test('loads catalog sections through the Helpdesk API after selecting each parent', async () => {
+test('selects a Biledo variant and saves a draft with a confirmed HP object and retail price', async () => {
   const paths = {
     [`${api}/partners?page=1`]: [{ uuid: 'p1', name: 'Muzeum' }],
     [`${api}/partners/p1/venues?page=1`]: [{ uuid: 'v1', name: 'Sala A' }],
@@ -27,8 +27,13 @@ test('loads catalog sections through the Helpdesk API after selecting each paren
     }],
     [`${api}/terms/t1/prices`]: [{ uuid: 'c1', name: 'Bilet normalny', price: 45 }],
   };
-  const get = jest.fn(path => Promise.resolve({ data: { items: paths[path] } }));
-  const view = openView(['ADMIN'], get);
+  const get = jest.fn(path => Promise.resolve({
+    data: path === '/sights/22' ? { id: 22, name: 'Obiekt HP' } : { items: paths[path] },
+  }));
+  const post = jest.fn(() => Promise.resolve({
+    data: { offerId: 50, ticketRef: 'ticket-ref', createdVariant: true },
+  }));
+  const view = openView(['ADMIN'], get, post);
 
   fireEvent.click(await waitForElement(() => view.getByText('Muzeum')));
   await waitForElement(() => view.getByText('Sala A'));
@@ -37,6 +42,25 @@ test('loads catalog sections through the Helpdesk API after selecting each paren
   await waitForElement(() => view.getByText('Bilet normalny'));
   expect(view.getByText('Cena B2B: 45')).toBeTruthy();
   expect(get).toHaveBeenCalledWith(`${api}/terms/t1/prices`);
+  fireEvent.click(view.getByText('Bilet normalny'));
+  fireEvent.change(view.getByLabelText('ID obiektu HP'), { target: { value: '22' } });
+  fireEvent.click(view.getByText('Sprawdź obiekt'));
+  await waitForElement(() => view.getByText('Obiekt HP'));
+  fireEvent.change(view.getByLabelText('Cena detaliczna w PLN'), { target: { value: '49,90' } });
+  const submit = view.getByText('Zapisz wariant').closest('button');
+  expect(submit.disabled).toBe(false);
+  fireEvent.submit(submit.form);
+  expect(post).toHaveBeenCalledWith(`${api}/drafts`, {
+    sightId: 22,
+    partner: 'p1',
+    event: 'e1',
+    term: 't1',
+    variant: 'c1',
+    offerName: 'Wystawa',
+    retailPriceMinor: 4990,
+  });
+  const status = await waitForElement(() => view.getByRole('status'));
+  expect(status.textContent).toContain('50');
 });
 
 test('shows the provider error and retries the same catalog call', async () => {

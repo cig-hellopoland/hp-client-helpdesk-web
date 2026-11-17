@@ -7,6 +7,7 @@ import Layout from 'components/Layout';
 import { selectors as profileSelectors } from 'redux/profile';
 import withAuth from 'services/auth/withAuth';
 import CatalogList from './BiledoCatalogList';
+import BiledoDraftForm from './BiledoDraftForm';
 
 const api = '/integrations/biledo';
 const dateTime = new Intl.DateTimeFormat('pl-PL', {
@@ -38,11 +39,15 @@ function priceLabel(item) {
 }
 
 class BiledoCatalogView extends React.Component {
-  state = { partner: null, event: null, term: null };
+  state = {
+    partner: null, event: null, term: null, variant: null,
+  };
 
   render() {
     const { profile } = this.props;
-    const { partner, event, term } = this.state;
+    const {
+      partner, event, term, variant,
+    } = this.state;
     const roles = (profile && profile.roles) || [];
     const allowed = roles.some(role => role === 'ADMIN' || role === 'ROOT');
     const partnerPath = partner && `${api}/partners/${partner.uuid}`;
@@ -60,7 +65,9 @@ class BiledoCatalogView extends React.Component {
               path={`${api}/partners`}
               selected={partner && partner.uuid}
               secondary={item => availability(item.available)}
-              onSelect={item => this.setState({ partner: item, event: null, term: null })}
+              onSelect={item => this.setState({
+                partner: item, event: null, term: null, variant: null,
+              })}
             />
             {partner && (
               <CatalogList
@@ -87,7 +94,7 @@ class BiledoCatalogView extends React.Component {
                     && item.required_regulations_uuids.length > 0
                     ? 'Wymagane regulaminy' : null,
                 ].filter(Boolean).join(' · ')}
-                onSelect={item => this.setState({ event: item, term: null })}
+                onSelect={item => this.setState({ event: item, term: null, variant: null })}
               />
             )}
             {event && (
@@ -101,7 +108,7 @@ class BiledoCatalogView extends React.Component {
                   item.end && `do ${formatDateTime(item.end)}`,
                   availability(item.available),
                 ].filter(Boolean).join(' · ')}
-                onSelect={item => this.setState({ term: item })}
+                onSelect={item => this.setState({ term: item, variant: null })}
               />
             )}
             {term && (
@@ -111,6 +118,17 @@ class BiledoCatalogView extends React.Component {
                 path={`${api}/terms/${term.uuid}/prices`}
                 secondary={priceLabel}
                 paged={false}
+                selected={variant && variant.uuid}
+                onSelect={item => this.setState({ variant: item })}
+              />
+            )}
+            {variant && (
+              <BiledoDraftForm
+                key={`${term.uuid}/${variant.uuid}`}
+                partner={partner}
+                event={event}
+                term={term}
+                variant={variant}
               />
             )}
           </Grid>

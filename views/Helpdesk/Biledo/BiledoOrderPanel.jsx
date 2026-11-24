@@ -39,6 +39,25 @@ class BiledoOrderPanel extends React.Component {
     }
   };
 
+  reconcile = async () => {
+    const { hash } = this.state;
+    const { store } = this.context;
+    this.setState({ busy: true, status: '' });
+    try {
+      const { data } = await store.logicMiddleware.httpClient
+        .post(`/integrations/external/orders/${encodeURIComponent(hash)}/reconcile`);
+      this.setState({
+        busy: false,
+        data,
+        status: data.state === 'ISSUED'
+          ? 'Odzyskano bilety do opłaconego zamówienia.'
+          : 'Dostawca nie potwierdził wydania biletów. Zamówienie wymaga wyjaśnienia.',
+      });
+    } catch (error) {
+      this.setState({ busy: false, status: 'Nie udało się uzgodnić zamówienia. Sprawdź wpłatę i rezerwację.' });
+    }
+  };
+
   render() {
     const {
       hash, busy, data, status,
@@ -48,6 +67,7 @@ class BiledoOrderPanel extends React.Component {
         <Typography variant="h6">Zamówienie zewnętrzne</Typography>
         <form onSubmit={this.load}>
           <TextField
+            id="external-order-reference"
             fullWidth
             label="Numer referencyjny HP"
             value={hash}
@@ -60,9 +80,18 @@ class BiledoOrderPanel extends React.Component {
           <div>
             <Typography>{`Dostawca ${data.provider} · ${data.state}`}</Typography>
             <Typography>{`Numer dostawcy ${data.providerOrderRef || '—'}`}</Typography>
+            <Typography>{`Środowisko ${data.environment}`}</Typography>
             <Typography>
               {`Wpłata ${data.paid ? 'zarejestrowana' : 'oczekuje'} · Wysyłka ${data.delivery}`}
             </Typography>
+            {data.reviewReason && <Typography>{`Powód weryfikacji ${data.reviewReason}`}</Typography>}
+            {data.state === 'REVIEW' && data.providerOrderRef && data.reviewReason
+              && !['CHARGEBACK', 'PAYMENT_AMOUNT_MISMATCH'].includes(data.reviewReason)
+              && data.paidMinor === data.totalMinor && (
+              <Button onClick={this.reconcile} disabled={busy}>
+                Sprawdź u dostawcy i odzyskaj bilety
+              </Button>
+            )}
             {data.state === 'ISSUED' && (
               <Button onClick={this.resend} disabled={busy}>Wyślij kopię kupującemu</Button>
             )}

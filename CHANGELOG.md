@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Add operator selection of Biledo place groups and sandbox ticket refunds with payment reconciliation; importing a variant never enables or publishes it automatically.
+
 * Keep the sidebar at 240 px and resolve Material UI imports to one installation so menu items keep their spacing on the partner creation page.
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.

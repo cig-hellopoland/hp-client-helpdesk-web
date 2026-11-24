@@ -42,6 +42,7 @@ class BiledoDraftForm extends React.Component {
       enabled: false,
       saved: null,
       variants: [],
+      placeChoice: '0',
     };
   }
 
@@ -77,7 +78,7 @@ class BiledoDraftForm extends React.Component {
   submit = async (event) => {
     event.preventDefault();
     const {
-      sight, name, price, offerId, busy, result,
+      sight, name, price, offerId, busy, result, placeChoice,
     } = this.state;
     const {
       partner, event: item, term, variant,
@@ -95,6 +96,10 @@ class BiledoDraftForm extends React.Component {
         offerName: name.trim(),
         retailPriceMinor: priceMinor,
         ...(offerId ? { offerId: Number(offerId) } : {}),
+        ...(variant.choices && variant.choices[Number(placeChoice)] ? {
+          placeGroup: variant.choices[Number(placeChoice)].group,
+          place: variant.choices[Number(placeChoice)].place || null,
+        } : {}),
       });
       if (!data || !data.offerId || !data.ticketRef) {
         throw new Error('Nieprawidłowa odpowiedź HP.');
@@ -192,7 +197,8 @@ class BiledoDraftForm extends React.Component {
   render() {
     const { variant } = this.props;
     const {
-      sightId, sight, offerId, name, price, busy, error, result, enabled, saved, variants,
+      sightId, sight, offerId, name, price, busy, error, result,
+      enabled, saved, variants, placeChoice,
     } = this.state;
     const validSightId = /^[1-9]\d*$/.test(sightId) && Number.isSafeInteger(Number(sightId));
     const validOfferId = /^[1-9]\d*$/.test(offerId) && Number.isSafeInteger(Number(offerId));
@@ -202,6 +208,24 @@ class BiledoDraftForm extends React.Component {
       <Paper component="section" style={{ padding: 16, marginBottom: 16 }}>
         <Typography variant="h6" component="h2" gutterBottom>Zapisz ofertę roboczą w HP</Typography>
         <Typography gutterBottom>{variant.name || 'Wybrany wariant Biledo'}</Typography>
+        {variant.choices && variant.choices.length > 0 && (
+          <TextField
+            select
+            id="biledo-place-choice"
+            fullWidth
+            label="Grupa miejsc Biledo"
+            SelectProps={{ native: true }}
+            value={placeChoice}
+            onChange={event => this.setState({ placeChoice: event.target.value })}
+            disabled={busy || !!result}
+          >
+            {variant.choices.map((choice, index) => (
+              <option key={`${choice.group}/${choice.place || ''}`} value={String(index)}>
+                {choice.label}
+              </option>
+            ))}
+          </TextField>
+        )}
         {!result && (
         <form onSubmit={this.submit}>
           <Grid container spacing={16} alignItems="flex-end">

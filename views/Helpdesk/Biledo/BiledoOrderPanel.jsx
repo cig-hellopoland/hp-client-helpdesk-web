@@ -4,6 +4,7 @@ import Button from '@material-ui/core/Button';
 import Paper from '@material-ui/core/Paper';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
+import BiledoRefundPanel from './BiledoRefundPanel';
 
 class BiledoOrderPanel extends React.Component {
   static contextType = ReactReduxContext;
@@ -95,6 +96,7 @@ class BiledoOrderPanel extends React.Component {
             {data.state === 'ISSUED' && (
               <Button onClick={this.resend} disabled={busy}>Wyślij kopię kupującemu</Button>
             )}
+            <BiledoRefundPanel key={hash} hash={hash} issued={data.state === 'ISSUED'} />
           </div>
         )}
         {status && <Typography role="status">{status}</Typography>}

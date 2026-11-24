@@ -42,13 +42,19 @@ function priceLabel(item) {
 
 class BiledoCatalogView extends React.Component {
   state = {
-    partner: null, event: null, term: null, variant: null, venue: null, linkedSight: null,
+    partner: null,
+    event: null,
+    term: null,
+    variant: null,
+    venue: null,
+    linkedSight: null,
+    linkedPartner: null,
   };
 
   render() {
     const { profile } = this.props;
     const {
-      partner, event, term, variant, venue, linkedSight,
+      partner, event, term, variant, venue, linkedSight, linkedPartner,
     } = this.state;
     const roles = (profile && profile.roles) || [];
     const allowed = roles.some(role => role === 'ADMIN' || role === 'ROOT');
@@ -75,6 +81,7 @@ class BiledoCatalogView extends React.Component {
                 variant: null,
                 venue: null,
                 linkedSight: null,
+                linkedPartner: null,
               })}
             />
             {partner && (
@@ -83,6 +90,7 @@ class BiledoCatalogView extends React.Component {
                 partner
                 name={partner.name || partner.uuid}
                 path={`${partnerPath}/link`}
+                onLinked={item => this.setState({ linkedPartner: item })}
               />
             )}
             {partner && (
@@ -97,7 +105,7 @@ class BiledoCatalogView extends React.Component {
             )}
             {venue && (
               <BiledoLinkForm
-                key={venue.uuid}
+                key={`${venue.uuid}/${linkedPartner ? linkedPartner.id : ''}`}
                 name={venue.name || venue.uuid}
                 path={`${partnerPath}/venues/${venue.uuid}/link`}
                 onLinked={item => this.setState({ linkedSight: item })}

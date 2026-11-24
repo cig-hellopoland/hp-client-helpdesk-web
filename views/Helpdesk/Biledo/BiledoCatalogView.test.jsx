@@ -27,9 +27,15 @@ test('selects a Biledo variant and saves a draft with a confirmed HP object and 
     }],
     [`${api}/terms/t1/prices`]: [{ uuid: 'c1', name: 'Bilet normalny', price: 45 }],
   };
-  const get = jest.fn(path => Promise.resolve({
-    data: path === '/sights/22' ? { id: 22, name: 'Obiekt HP' } : { items: paths[path] },
-  }));
+  const get = jest.fn((path) => {
+    if (path.includes('/matches')) {
+      return Promise.resolve({ data: { candidates: [], reviewToken: 'reviewed' } });
+    }
+    return Promise.resolve({
+      data: path === '/sights/22'
+        ? { id: 22, name: 'Obiekt HP' } : { items: paths[path] },
+    });
+  });
   const post = jest.fn(() => Promise.resolve({
     data: { offerId: 50, ticketRef: 'ticket-ref', createdVariant: true },
   }));
@@ -46,6 +52,7 @@ test('selects a Biledo variant and saves a draft with a confirmed HP object and 
   fireEvent.change(view.getByLabelText('ID obiektu HP'), { target: { value: '22' } });
   fireEvent.click(view.getByText('Sprawdź obiekt'));
   await waitForElement(() => view.getByText('Obiekt HP'));
+  await waitForElement(() => view.getAllByText('Nie znaleziono podobnych rekordów w HP.')[1]);
   fireEvent.change(view.getByLabelText('Cena detaliczna w PLN'), { target: { value: '49,90' } });
   const submit = view.getByText('Zapisz wariant').closest('button');
   expect(submit.disabled).toBe(false);
@@ -58,6 +65,7 @@ test('selects a Biledo variant and saves a draft with a confirmed HP object and 
     variant: 'c1',
     offerName: 'Wystawa',
     retailPriceMinor: 4990,
+    reviewToken: 'reviewed',
   });
   const status = await waitForElement(() => view.getByRole('status'));
   expect(status.textContent).toContain('50');

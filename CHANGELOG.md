@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Add existing HP record suggestions before Biledo imports, explicit creation after duplicate review and disabled selection of incompatible owners or ticket suppliers.
+
 * Add operator selection of Biledo place groups and sandbox ticket refunds with payment reconciliation; importing a variant never enables or publishes it automatically.
 
 * Keep the sidebar at 240 px and resolve Material UI imports to one installation so menu items keep their spacing on the partner creation page.

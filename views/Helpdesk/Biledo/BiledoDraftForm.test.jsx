@@ -8,7 +8,8 @@ test('imports the operator selected group without enabling a variant or publishi
   const post = jest.fn(() => Promise.resolve({ data: { offerId: 50, ticketRef: 'ref', createdVariant: true } }));
   const put = jest.fn();
   const store = createStore(() => ({}));
-  store.logicMiddleware = { httpClient: { post, put } };
+  const get = jest.fn(() => Promise.resolve({ data: { candidates: [], reviewToken: 'reviewed' } }));
+  store.logicMiddleware = { httpClient: { post, put, get } };
   const view = render(
     <Provider store={store}>
       <BiledoDraftForm
@@ -29,6 +30,7 @@ test('imports the operator selected group without enabling a variant or publishi
     </Provider>,
   );
   expect(post).not.toHaveBeenCalled();
+  await waitForElement(() => view.getByText('Nie znaleziono podobnych rekordów w HP.'));
   fireEvent.change(view.getByLabelText('Grupa miejsc Biledo'), { target: { value: '1' } });
   fireEvent.change(view.getByLabelText('Cena detaliczna w PLN'), { target: { value: '50' } });
   fireEvent.submit(view.getByText('Zapisz wariant').closest('form'));

@@ -8,6 +8,14 @@ Zakładka działa przez API backendu HP i korzysta z tego samego logowania co re
 
 W formularzu instytucji lub miejsca podaj numer istniejącego rekordu HP albo utwórz rekord z katalogu Biledo. Nowy partner wymaga adresu e-mail. Obiekt należy do partnera przypisanego do instytucji. Po zapisaniu wariantu lub wczytaniu wariantów z istniejącej oferty możesz zmienić cenę, włączyć sprzedaż i sprawdzić wynik synchronizacji. Publikację zmieniasz osobno. Panel zamówień pokazuje stan rezerwacji, wpłaty i dostarczenia. Kopię biletu wysyła na adres kupującego.
 
+## Sprawdzenie duplikatów przed importem
+
+Formularze pokazują podobne rekordy HP i pozwalają wybrać „Podepnij istniejący”. Partnerów można dodatkowo wyszukać po e-mailu lub NIP, obiekty po nazwie, mieście lub ulicy, a oferty po nazwie w wybranym obiekcie. Zachowano możliwość wpisania znanego ID. Obiekt innego partnera, zablokowany rekord oraz oferta innego dostawcy lub innego źródła mają wyłączony wybór i opis przyczyny.
+
+Jeżeli podobne rekordy nie są właściwe, zaznacz „Sprawdziłem podobne rekordy — chcę utworzyć nowy”, a następnie zapisz. Nie ma automatycznego scalania ani przepinania ofert HT na Biledo. Po zmianie nazwy, e-maila lub obiektu trzeba ponowić „Sprawdź istniejące rekordy”. Błąd odczytu blokuje tworzenie nowego rekordu. Backend ponownie sprawdza listę przy zapisie i wymaga odświeżenia, jeżeli w międzyczasie zmienił ją inny import. Pokazujemy do 50 wyników; szukanie dokładniejszej nazwy lub identyfikatora wyświetla dodatkowe trafienia z pierwszeństwem.
+
+Backend trzeba wdrożyć przed tą wersją Helpdesku. Rozszerzenie sprawdzania konfliktów nie wymaga migracji bazy ani zmian WordPressa.
+
 Na środowisku testowym najpierw należy udostępnić w backendzie HP endpointy katalogu i skonfigurować konto sandbox Biledo. Następnie można wdrożyć Helpdesk i sprawdzić przebieg od wyboru partnera do cennika na koncie administratora.
 
 Panel zamówienia pokazuje również środowisko oraz powód weryfikacji. Dla opłaconego zamówienia w stanie weryfikacji można zlecić sprawdzenie u dostawcy i odzyskanie biletów. HP wyda je po potwierdzeniu opłacenia istniejącego zakupu przez dostawcę. Przypadki chargebacku, rozbieżności kwot i nieznanej przyczyny wymagają ręcznego wyjaśnienia. Wynik operacji odświeża panel.

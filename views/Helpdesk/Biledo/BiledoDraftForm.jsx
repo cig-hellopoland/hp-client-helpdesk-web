@@ -8,6 +8,7 @@ import Grid from '@material-ui/core/Grid';
 import Paper from '@material-ui/core/Paper';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
+import BiledoRecordMatches from './BiledoRecordMatches';
 
 function priceInMinor(value) {
   const amount = value.trim();
@@ -43,6 +44,7 @@ class BiledoDraftForm extends React.Component {
       saved: null,
       variants: [],
       placeChoice: '0',
+      reviewToken: null,
     };
   }
 
@@ -78,13 +80,14 @@ class BiledoDraftForm extends React.Component {
   submit = async (event) => {
     event.preventDefault();
     const {
-      sight, name, price, offerId, busy, result, placeChoice,
+      sight, name, price, offerId, busy, result, placeChoice, reviewToken,
     } = this.state;
     const {
       partner, event: item, term, variant,
     } = this.props;
     const priceMinor = priceInMinor(price);
-    if (busy || result || !sight || !priceMinor || !name.trim()) return;
+    if (busy || result || !sight || !priceMinor || !name.trim()
+        || (!offerId && !reviewToken)) return;
     this.setState({ busy: true, error: null });
     try {
       const { data } = await this.getHttpClient().post('/integrations/biledo/drafts', {
@@ -96,6 +99,7 @@ class BiledoDraftForm extends React.Component {
         offerName: name.trim(),
         retailPriceMinor: priceMinor,
         ...(offerId ? { offerId: Number(offerId) } : {}),
+        ...(!offerId ? { reviewToken } : {}),
         ...(variant.choices && variant.choices[Number(placeChoice)] ? {
           placeGroup: variant.choices[Number(placeChoice)].group,
           place: variant.choices[Number(placeChoice)].place || null,
@@ -109,7 +113,7 @@ class BiledoDraftForm extends React.Component {
       }
     } catch (error) {
       if (this.mounted) {
-        this.setState({ busy: false, error: errorMessage(error, 'Nie udało się zapisać oferty.') });
+        this.setState({ busy: false, error: errorMessage(error, 'Nie udało się zapisać oferty.'), reviewToken: null });
       }
     }
   };
@@ -195,15 +199,24 @@ class BiledoDraftForm extends React.Component {
   };
 
   render() {
-    const { variant } = this.props;
+    const {
+      variant, partner, event: sourceEvent, term,
+    } = this.props;
     const {
       sightId, sight, offerId, name, price, busy, error, result,
-      enabled, saved, variants, placeChoice,
+      enabled, saved, variants, placeChoice, reviewToken,
     } = this.state;
     const validSightId = /^[1-9]\d*$/.test(sightId) && Number.isSafeInteger(Number(sightId));
     const validOfferId = /^[1-9]\d*$/.test(offerId) && Number.isSafeInteger(Number(offerId));
     const canSave = sight && priceInMinor(price) && name.trim() && name.trim().length <= 255
-      && (!offerId || validOfferId);
+      && (offerId ? validOfferId : reviewToken);
+    const matchPath = sight && name.trim() ? `/integrations/biledo/offers/matches?${new URLSearchParams({
+      sightId: sight.id,
+      name: name.trim(),
+      partner: partner.uuid,
+      event: sourceEvent.uuid,
+      ...(term.venue_uuid ? { venue: term.venue_uuid } : {}),
+    }).toString()}` : null;
     return (
       <Paper component="section" style={{ padding: 16, marginBottom: 16 }}>
         <Typography variant="h6" component="h2" gutterBottom>Zapisz ofertę roboczą w HP</Typography>
@@ -251,9 +264,23 @@ class BiledoDraftForm extends React.Component {
               </Button>
             </Grid>
             {sight && <Grid item xs={12}><Typography>{sight.name}</Typography></Grid>}
+            {sight && (
+              <Grid item xs={12}>
+                <BiledoRecordMatches
+                  key={sight.id}
+                  path={matchPath}
+                  label="Sprawdź oferty HP przed importem"
+                  disabled={busy}
+                  selectedId={offerId}
+                  onReview={token => this.setState({ reviewToken: token })}
+                  onSelect={candidate => this.setState({ offerId: candidate ? String(candidate.id) : '', variants: [] })}
+                />
+              </Grid>
+            )}
             <Grid item xs={12}>
               <TextField
                 fullWidth
+                id="biledo-existing-offer-id"
                 label="ID istniejącej oferty Biledo (opcjonalne)"
                 value={offerId}
                 disabled={busy}

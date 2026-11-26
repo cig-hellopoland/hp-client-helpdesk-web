@@ -25,3 +25,11 @@ Panel zamówienia pokazuje również środowisko oraz powód weryfikacji. Dla op
 Po odczytaniu wydanego zamówienia sekcja „Bilety i zwroty” pokazuje bilety dostawcy i kwoty detaliczne. Podaj uzasadnienie i wybierz bilet do zwrotu. Odczyt panelu nie zgłasza zwrotu. System zapisuje zlecenie, oczekuje na zatwierdzenie przez Biledo, a następnie zwraca cenę tego biletu w TPay sandbox. Pozostałe bilety pozostają dostępne. Przy zwrocie całości końcowy stan to `REFUNDED`.
 
 „Sprawdź stan zwrotu” odpytuje istniejącą operację. Przy `REVIEW` i utraconej referencji płatności można podać **istniejącą** referencję zwrotu z TPay dla konkretnego biletu. Backend sprawdzi zgodność zamówienia, kwoty i waluty. Nie ponawiamy niejednoznacznej dyspozycji finansowej. Biledo może nie zatwierdzić zwrotu; samo zgłoszenie nie oznacza zwrotu pieniędzy. Funkcja pozostaje ograniczona do sandboxa obu systemów. Pełny odbiór wymaga działającego zamówienia testowego Biledo.
+
+Automatyczne sprawdzanie zwrotów i obsługa kolejki maili odbywają się **co 10 minut**. „Odśwież listę” odczytuje stan zapisany w HP; nie zgłasza ponownie zwrotu. Ręczne sprawdzenie operacji Biledo/TPay pozostaje osobną akcją.
+
+Po zakończeniu zwrotu TPay backend wysyła na adres kupującego potwierdzenie dla danego biletu z jego kwotą. Panel pokazuje stan maila: oczekiwanie, wysyłkę w toku, wysłanie z datą lub konieczność sprawdzenia. Oznaczenie wysłania potwierdza przyjęcie przez SMTP, nie przeczytanie wiadomości. Sandbox wysyła treść testową z prefiksem `[TEST]`.
+
+Jeśli mail wymaga sprawdzenia, najpierw sprawdź doręczenie i odśwież listę. Aby świadomie ponowić wysyłkę, zaznacz potwierdzenie przy właściwym bilecie i wybierz „Wyślij potwierdzenie zwrotu”. Nie ponawia to zwrotu pieniędzy. Po niejasnej odpowiedzi panel zachowuje identyfikator próby, aby nie wysłać przypadkowo kolejnej kopii; ponowny odczyt listy pozwala podjąć nową decyzję na podstawie aktualnego statusu. Po sukcesie przycisk znika. Poprzednia próba mogła dotrzeć mimo błędu — ponawiaj dopiero po sprawdzeniu. Brak adresu kupującego wymaga uzupełnienia danych przed wysyłką.
+
+Ta wersja wymaga migracji `add_external_refund_delivery.sql` i backendu obsługującego stan maila. Kolejność: baza HP → backend HP → Helpdesk. Nie wymaga dodatkowej zmiany WordPressa ani HT.

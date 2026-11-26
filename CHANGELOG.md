@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Show refund email status and send time, require an explicit operator decision before retrying uncertain delivery, and expose manual refresh alongside the ten-minute backend refund schedule. Requires the HP refund delivery migration and backend update.
+
 * Add existing HP record suggestions before Biledo imports, explicit creation after duplicate review and disabled selection of incompatible owners or ticket suppliers.
 
 * Add operator selection of Biledo place groups and sandbox ticket refunds with payment reconciliation; importing a variant never enables or publishes it automatically.

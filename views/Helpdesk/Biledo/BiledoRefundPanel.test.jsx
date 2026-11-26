@@ -46,3 +46,53 @@ test('binds an existing payment refund reference to the selected ticket during r
   });
   expect(post).toHaveBeenCalledTimes(1);
 });
+
+test('requires an operator decision before retrying an uncertain refund email and displays success', async () => {
+  const ticket = {
+    reference: 'ticket-1',
+    providerStatus: 'refund_confirmed',
+    amountMinor: 1230,
+    refundId: 'refund-1',
+    refundState: 'REFUNDED',
+    mailStatus: 'REVIEW',
+  };
+  const post = jest.fn(() => Promise.resolve({
+    data: [{ ...ticket, mailStatus: 'SENT', mailSentAt: '2026-11-26T10:00:00Z' }],
+  }));
+  const view = openPanel([ticket], post);
+  const submit = await waitForElement(() => view.getByText('Wyślij potwierdzenie zwrotu').closest('button'));
+  expect(submit.disabled).toBe(true);
+  expect(post).not.toHaveBeenCalled();
+  expect(view.getByText(/ponowienie może wysłać drugą wiadomość/)).toBeTruthy();
+  fireEvent.click(view.getByLabelText('Potwierdzam wysyłkę maila o zwrocie biletu 1'));
+  fireEvent.click(submit);
+  await waitForElement(() => view.getByText('Mail o zwrocie: Wysłano'));
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(post).toHaveBeenCalledWith('/integrations/external/orders/hp-hash/refunds/refund-1/mail', {
+    requestKey: expect.any(String),
+  });
+  expect(view.queryByText('Wyślij potwierdzenie zwrotu')).toBeNull();
+  expect(view.getByText(/Data wysłania/)).toBeTruthy();
+});
+
+test('keeps the same mail request key after a lost response and does not issue a second refund', async () => {
+  const ticket = {
+    reference: 'ticket-1',
+    providerStatus: 'refund_confirmed',
+    amountMinor: 1230,
+    refundId: 'refund-1',
+    refundState: 'REFUNDED',
+    mailStatus: 'REVIEW',
+  };
+  const post = jest.fn(() => Promise.reject(new Error('Response lost')));
+  const view = openPanel([ticket], post);
+  await waitForElement(() => view.getByText('Wyślij potwierdzenie zwrotu'));
+  fireEvent.click(view.getByLabelText('Potwierdzam wysyłkę maila o zwrocie biletu 1'));
+  fireEvent.click(view.getByText('Wyślij potwierdzenie zwrotu'));
+  await waitForElement(() => view.getByText(/Nie potwierdzono wysyłki/));
+  fireEvent.click(view.getByText('Wyślij potwierdzenie zwrotu'));
+  await waitForElement(() => view.getByText(/Nie potwierdzono wysyłki/));
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(post.mock.calls[0]).toEqual(post.mock.calls[1]);
+  expect(post.mock.calls[0][0]).toMatch(/\/mail$/);
+});

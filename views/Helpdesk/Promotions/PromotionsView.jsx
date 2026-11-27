@@ -44,6 +44,7 @@ import EmptyView from 'components/EmptyView';
 import withAuth from 'services/auth/withAuth';
 import { selectors as profileSelectors } from 'redux/profile';
 import sortByLabel from 'utils/sortByLabel';
+import { formatPromotionDate, promotionDateOptions, promotionDateToPayload } from './promotionDates';
 
 const emptyCampaignForm = {
   name: '',
@@ -304,13 +305,15 @@ const parseCodes = value => (value || '')
   .map(item => item.trim())
   .filter(Boolean);
 
-const dateToPayload = value => (value ? new Date(value).toISOString() : null);
-
 const dateToEndOfDayPayload = value => (
-  value ? new Date(`${value}T23:59:59.999`).toISOString() : null
+  value ? `${value}T23:59` : null
 );
 
-const formatDate = value => (value ? String(value).replace('T', ' ').slice(0, 16) : '-');
+const promotionDateHelp = (value) => (
+  promotionDateOptions(value).length === 2
+    ? 'Czas polski. Ta godzina występuje dwa razy. Użyjemy późniejszego wystąpienia.'
+    : 'Czas polski'
+);
 
 const formatDateOnly = (value) => {
   if (!value) {
@@ -680,15 +683,19 @@ class PromotionsView extends React.Component {
     if (!campaignForm.validFrom || !campaignForm.validTo) {
       return 'Podaj datę początku i końca promocji.';
     }
-    if (new Date(campaignForm.validTo) <= new Date(campaignForm.validFrom)) {
+    const validFrom = promotionDateToPayload(campaignForm.validFrom);
+    const validTo = promotionDateToPayload(campaignForm.validTo);
+    if (!validFrom || !validTo) {
+      return 'Podaj poprawne daty i godziny w czasie polskim. W dniu przejścia na czas letni godziny od 02:00 do 02:59 pomijamy.';
+    }
+    if (validTo <= validFrom) {
       return 'Data końca promocji musi być późniejsza niż data początku.';
     }
     if (campaignForm.promotionType === 'TICKET' && !campaignForm.ticketValidTo) {
       return 'Podaj graniczną datę ważności biletów promocyjnych.';
     }
     if (campaignForm.promotionType === 'TICKET'
-        && new Date(`${campaignForm.ticketValidTo}T23:59:59.999`)
-          < new Date(campaignForm.validTo)) {
+        && campaignForm.ticketValidTo < campaignForm.validTo.slice(0, 10)) {
       return 'Bilety muszą być ważne co najmniej do końca promocji.';
     }
     if (campaignForm.promotionType === 'TICKET'
@@ -935,8 +942,8 @@ class PromotionsView extends React.Component {
       promotionType,
       scopeType: campaignForm.scopeType,
       status: 'DRAFT',
-      validFrom: dateToPayload(campaignForm.validFrom),
-      validTo: dateToPayload(campaignForm.validTo),
+      validFrom: promotionDateToPayload(campaignForm.validFrom),
+      validTo: promotionDateToPayload(campaignForm.validTo),
       ticketValidTo: promotionType === 'TICKET'
         ? dateToEndOfDayPayload(campaignForm.ticketValidTo) : null,
       globalLimit: toNumberOrNull(campaignForm.globalLimit),
@@ -1698,7 +1705,7 @@ class PromotionsView extends React.Component {
           <TextField
             fullWidth
             InputLabelProps={{ shrink: true }}
-            helperText="Od kiedy kod może zostać zastosowany"
+            helperText={promotionDateHelp(campaignForm.validFrom)}
             label="Ważna od"
             onChange={this.handleCampaignFormChange('validFrom')}
             type="datetime-local"
@@ -1709,7 +1716,7 @@ class PromotionsView extends React.Component {
           <TextField
             fullWidth
             InputLabelProps={{ shrink: true }}
-            helperText="Do końca wskazanego dnia/godziny"
+            helperText={promotionDateHelp(campaignForm.validTo)}
             label="Ważna do"
             onChange={this.handleCampaignFormChange('validTo')}
             type="datetime-local"
@@ -2131,7 +2138,7 @@ class PromotionsView extends React.Component {
                   <TableCell>{scopeLabels[item.scopeType] || item.scopeType}</TableCell>
                   <TableCell>{statusLabels[item.status] || item.status}</TableCell>
                   <TableCell>
-                    <div>{`${formatDate(item.validFrom)} - ${formatDate(item.validTo)}`}</div>
+                    <div>{`${formatPromotionDate(item.validFrom)} - ${formatPromotionDate(item.validTo)}`}</div>
                     {item.promotionType === 'TICKET' && (
                       <Typography color="textSecondary" variant="caption">
                         {`Bilety do: ${formatDateOnly(item.ticketValidTo)}`}
@@ -2412,7 +2419,7 @@ class PromotionsView extends React.Component {
           <Grid item xs={12} sm={3}>
             <Typography color="textSecondary">Okres użycia kodów</Typography>
             <Typography>
-              {`${formatDate(selectedCampaign.validFrom)} - ${formatDate(selectedCampaign.validTo)}`}
+              {`${formatPromotionDate(selectedCampaign.validFrom)} - ${formatPromotionDate(selectedCampaign.validTo)}`}
             </Typography>
           </Grid>
           {selectedCampaign.promotionType === 'TICKET' && (

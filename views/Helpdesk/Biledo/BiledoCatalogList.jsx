@@ -9,6 +9,7 @@ import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
 import Paper from '@material-ui/core/Paper';
 import Typography from '@material-ui/core/Typography';
+import ExternalCatalogLinkBadge from 'components/CatalogProviders/ExternalCatalogLinkBadge';
 import BiledoScrollArea from './BiledoScrollArea';
 
 class CatalogList extends React.Component {
@@ -20,6 +21,13 @@ class CatalogList extends React.Component {
 
   componentDidMount() {
     this.load(1);
+  }
+
+  componentDidUpdate(previous) {
+    const { path, refreshKey } = this.props;
+    const { page } = this.state;
+    if (path !== previous.path) this.load(1);
+    else if (refreshKey !== previous.refreshKey) this.load(page);
   }
 
   componentWillUnmount() {
@@ -50,9 +58,22 @@ class CatalogList extends React.Component {
       });
   };
 
+  secondaryContent = (item) => {
+    const { secondary, showHpLinks, linkVenue } = this.props;
+    if (!showHpLinks) return secondary(item);
+    return (
+      <React.Fragment>
+        {secondary(item)}
+        <span style={{ display: 'block' }}>
+          <ExternalCatalogLinkBadge item={item} venueRef={linkVenue} />
+        </span>
+      </React.Fragment>
+    );
+  };
+
   render() {
     const {
-      title, selected, onSelect, primary, secondary, paged, disabled, unavailable, emptyText,
+      title, selected, onSelect, primary, paged, disabled, unavailable, emptyText,
     } = this.props;
     const {
       data, error, loading, page,
@@ -97,7 +118,10 @@ class CatalogList extends React.Component {
                   }}
                   onClick={() => onSelect(item)}
                 >
-                  <ListItemText primary={primary(item)} secondary={secondary(item)} />
+                  <ListItemText
+                    primary={primary(item)}
+                    secondary={this.secondaryContent(item)}
+                  />
                   {selected === item.uuid && (
                     <Typography color="primary" variant="caption" style={{ marginLeft: 8, flexShrink: 0, whiteSpace: 'nowrap' }}>
                       Wybrano
@@ -106,7 +130,10 @@ class CatalogList extends React.Component {
                 </ListItem>
               ) : (
                 <ListItem key={item.uuid}>
-                  <ListItemText primary={primary(item)} secondary={secondary(item)} />
+                  <ListItemText
+                    primary={primary(item)}
+                    secondary={this.secondaryContent(item)}
+                  />
                 </ListItem>
               )
             ))}
@@ -150,6 +177,9 @@ CatalogList.propTypes = {
   disabled: PropTypes.bool,
   unavailable: PropTypes.func,
   emptyText: PropTypes.string,
+  showHpLinks: PropTypes.bool,
+  linkVenue: PropTypes.string,
+  refreshKey: PropTypes.number,
 };
 
 CatalogList.defaultProps = {
@@ -161,6 +191,9 @@ CatalogList.defaultProps = {
   disabled: false,
   unavailable: () => null,
   emptyText: 'Brak pozycji.',
+  showHpLinks: false,
+  linkVenue: null,
+  refreshKey: 0,
 };
 
 export default CatalogList;

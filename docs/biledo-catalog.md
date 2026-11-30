@@ -124,3 +124,11 @@ Nowa zakładka pozwala wybrać/utworzyć partnera HP i zaimportować cały jego 
 Cenę detaliczną proponujemy tylko z sugerowanej ceny Biledo. Brakującą cenę operator uzupełnia lub odznacza wariant. Warianty już zapisane zachowują cenę i ustawienia; nowe pozostają wyłączone. Import nie publikuje ofert, nie zmienia treści istniejących rekordów i nie działa cyklicznie. Wyniki i błędy są pokazywane dla każdej pozycji; ponowienie uzupełnia braki. Po zamknięciu ekranu zapisane dane pozostają, a kolejny podgląd rozpoznaje je przez trwałe identyfikatory.
 
 Wdrożenie: migracja `add_external_offer_catalog_links.sql` → backend 2.0.20.35 → Helpdesk 1.6.15. Bez zmiany WP. Szczegóły i polecenie migracji TST: dokument backendu `docs/2026-11-30-biledo-import-zbiorczy.md`. Testy i podgląd Chromium są lokalne; nie wdrożono ani nie zaimportowano danych do TST.
+
+## Zapisane powiązania na listach Biledo — 1.6.16
+
+Partnerzy, obiekty i wydarzenia pokazują od razu znacznik „Połączone z HP [ID]” albo potwierdzony brak powiązania. Stan jest pobierany z backendu dla strony katalogu i pozostaje widoczny po ponownym wejściu; usunięto oznaczenia zależne wyłącznie od bieżącej sesji. W importach zbiorczych działa ten sam znacznik.
+
+Powiązanie wydarzenia z innym obiektem jest odróżnione od powiązania z wybranym. Cele wymagające sprawdzenia są wyróżnione, a brak metadanych pozostaje nieustalony. Po imporcie odświeżamy bieżącą stronę. Połączone rekordy można nadal wybierać do uzupełnienia; znacznik nie oznacza publikacji ani kompletnego importu.
+
+Wdrożenie: backend 2.0.20.36 → Helpdesk 1.6.16. Bez nowej migracji i WP; obowiązuje wcześniejsza migracja powiązań ofert z 2.0.20.35. Szczegóły w dokumencie backendu `docs/2026-11-30-biledo-oznaczenia-powiazan.md`. Przygotowano lokalnie, bez wdrożenia na TST.

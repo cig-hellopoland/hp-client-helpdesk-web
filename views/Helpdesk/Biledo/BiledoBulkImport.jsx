@@ -9,6 +9,7 @@ import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Paper from '@material-ui/core/Paper';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
+import ExternalCatalogLinkBadge from 'components/CatalogProviders/ExternalCatalogLinkBadge';
 import BiledoRecordMatches from './BiledoRecordMatches';
 import BiledoScrollArea from './BiledoScrollArea';
 import {
@@ -111,7 +112,7 @@ export default class BiledoBulkImport extends React.Component {
   };
 
   saveVenues = async () => {
-    const { partner } = this.props;
+    const { partner, onCatalogChanged } = this.props;
     const { venues, scope, offers } = this.state;
     this.busy(true);
     this.setState({ error: '', status: 'Zapisuję wybrane obiekty…' });
@@ -128,13 +129,27 @@ export default class BiledoBulkImport extends React.Component {
         this.check();
         if (!data || !data.id) throw new Error('Nieprawidłowa odpowiedź zapisu obiektu.');
         saved.push({ ...venue, hpId: data.id, saved: true });
-        this.changeVenue(venue.uuid, { hpId: data.id, saved: true, error: '' });
+        this.changeVenue(venue.uuid, {
+          hpId: data.id,
+          saved: true,
+          error: '',
+          hpLinks: [{
+            id: data.id,
+            name: data.name || venue.name,
+            venueRef: venue.uuid,
+            requiresReview: false,
+          }],
+        });
       } catch (error) {
         if (!this.active) return;
-        this.changeVenue(venue.uuid, { error: requestMessage(error) });
+        this.changeVenue(venue.uuid, {
+          error: requestMessage(error),
+          hpLinks: venue.hpLinks && venue.hpLinks.length ? venue.hpLinks : undefined,
+        });
       }
     }
     if (!this.active) return;
+    onCatalogChanged();
     const complete = saved.length === venues.filter(item => item.selected).length;
     const savedRefs = new Set(saved.map(item => item.uuid));
     this.setState({
@@ -190,7 +205,7 @@ export default class BiledoBulkImport extends React.Component {
   };
 
   saveOffers = async () => {
-    const { partner } = this.props;
+    const { partner, onCatalogChanged } = this.props;
     const { offers, venues } = this.state;
     this.busy(true);
     this.setState({ status: 'Zapisuję oferty i wybrane warianty…', error: '' });
@@ -203,16 +218,30 @@ export default class BiledoBulkImport extends React.Component {
         this.check();
         this.changeOffer(row.key, {
           hpId: result.hpId,
+          event: {
+            ...row.event,
+            hpLinks: [...(row.event.hpLinks || []).filter(link => link.venueRef !== row.venue), {
+              id: result.hpId, name: row.event.name, venueRef: row.venue, requiresReview: false,
+            }],
+          },
           saved: true,
           error: '',
           result: `HP ${result.hpId} · nowe warianty: ${result.created} · zachowane: ${result.kept}`,
         });
       } catch (error) {
         if (!this.active) return;
-        this.changeOffer(row.key, { error: requestMessage(error) });
+        this.changeOffer(row.key, {
+          error: requestMessage(error),
+          event: {
+            ...row.event,
+            hpLinks: row.event.hpLinks && row.event.hpLinks.length
+              ? row.event.hpLinks : undefined,
+          },
+        });
       }
     }
     if (!this.active) return;
+    onCatalogChanged();
     this.setState({
       status: 'Zakończono próbę importu. Sprawdź wynik każdej oferty. Błędy możesz poprawić i ponowić; zapisane pozycje pomijamy.',
     });
@@ -301,6 +330,7 @@ export default class BiledoBulkImport extends React.Component {
         {venues && !venues.length && <Typography>Brak obiektów w wybranym zakresie.</Typography>}
         {phase === 'venues' && venues && venues.map(venue => (
           <Paper key={venue.uuid} style={panel}>
+            <div><ExternalCatalogLinkBadge item={venue} /></div>
             <FormControlLabel
               control={(
                 <Checkbox
@@ -351,6 +381,7 @@ export default class BiledoBulkImport extends React.Component {
           })}` : null;
           return (
             <Paper key={row.key} style={panel}>
+              <div><ExternalCatalogLinkBadge item={row.event} venueRef={row.venue} /></div>
               <FormControlLabel
                 control={(
                   <Checkbox
@@ -484,4 +515,6 @@ BiledoBulkImport.propTypes = {
   partner: PropTypes.shape({ uuid: PropTypes.string, name: PropTypes.string }).isRequired,
   linkedPartner: PropTypes.shape({ id: PropTypes.number }).isRequired,
   onBusyChange: PropTypes.func.isRequired,
+  onCatalogChanged: PropTypes.func,
 };
+BiledoBulkImport.defaultProps = { onCatalogChanged: () => {} };

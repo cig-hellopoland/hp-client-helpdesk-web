@@ -15,6 +15,7 @@ function openView(roles, get, post, put = jest.fn()) {
   return render(<Provider store={store}><BiledoCatalogView /></Provider>);
 }
 function fixture(terms) {
+  const saved = {};
   const paths = {
     [`${api}/partners?page=1`]: [{ uuid: 'p1', name: 'Muzeum' }, { uuid: 'p2', name: 'Teatr' }],
     [`${api}/partners/p1/venues?page=1`]: [{ uuid: 'v1', name: 'Sala A' }],
@@ -36,13 +37,30 @@ function fixture(terms) {
         },
       });
     }
-    return Promise.resolve({ data: { items: paths[path] || [] } });
+    return Promise.resolve({
+      data: {
+        items: (paths[path] || []).map(item => ({
+          ...item,
+          hpLinks: saved[item.uuid] ? [{
+            id: saved[item.uuid],
+            name: 'Rekord HP',
+            venueRef: item.uuid === 'e1' || item.uuid === 'v1' ? 'v1' : '',
+            requiresReview: false,
+          }] : [],
+        })),
+      },
+    });
   });
-  const post = jest.fn(path => Promise.resolve({
-    data: path.endsWith('/drafts')
-      ? { offerId: 50, ticketRef: 'ticket-ref', createdVariant: true }
-      : { id: path.includes('/venues/') ? 22 : 10, name: path.includes('/venues/') ? 'Obiekt HP' : 'Partner HP' },
-  }));
+  const post = jest.fn((path) => {
+    if (path.endsWith('/drafts')) saved.e1 = 50;
+    else if (path.includes('/venues/')) saved.v1 = 22;
+    else saved.p1 = 10;
+    return Promise.resolve({
+      data: path.endsWith('/drafts')
+        ? { offerId: 50, ticketRef: 'ticket-ref', createdVariant: true }
+        : { id: path.includes('/venues/') ? 22 : 10, name: path.includes('/venues/') ? 'Obiekt HP' : 'Partner HP' },
+    });
+  });
   const put = jest.fn(() => Promise.resolve({ data: {} }));
   return {
     view: openView(['ADMIN'], get, post, put), get, post, put,
@@ -98,7 +116,7 @@ test('guides partner and venue linking before an explicit draft save without aut
   expect(put).not.toHaveBeenCalled();
   expect(view.getByLabelText('Wariant włączony').checked).toBe(false);
   fireEvent.click(view.getByText('Rozpocznij nowy import'));
-  expect(view.getByText('Powiązany z HP 10')).toBeTruthy();
+  await waitForElement(() => view.getByText('Połączone z HP 10'));
   expect(view.queryByText('Powiązano z HP 50')).toBeNull();
 });
 
@@ -170,7 +188,7 @@ test('changing the source partner clears downstream choices and prevents a stale
   await waitForElement(() => view.getByText('Podepnij istniejący HP 10'));
   expect(view.getByText('Dalej: obiekt').closest('button').disabled).toBe(true);
   expect(view.queryByLabelText('Cena detaliczna w PLN')).toBeNull();
-  expect(view.getByText('Powiązany z HP 10')).toBeTruthy();
+  await waitForElement(() => view.getByText('Połączone z HP 10'));
   expect(post).toHaveBeenCalledTimes(2);
 });
 

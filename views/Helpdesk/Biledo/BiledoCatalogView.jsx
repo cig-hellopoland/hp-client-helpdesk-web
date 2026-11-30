@@ -37,7 +37,7 @@ const initialState = {
   linkedPartner: null,
   linkedSight: null,
   linkedOffer: null,
-  knownLinks: {},
+  linkRevision: 0,
   event: null,
   term: null,
   variant: null,
@@ -88,18 +88,20 @@ class BiledoCatalogView extends React.Component {
 
   setBusy = busy => this.setState({ busy });
 
-  rememberLink = (key, item, field) => this.setState(previous => ({
+  rememberLink = (item, field) => this.setState(previous => ({
     [field]: item,
-    knownLinks: { ...previous.knownLinks, [key]: item },
+    linkRevision: previous.linkRevision + 1,
   }));
+
+  refreshLinks = () => this.setState(previous => ({ linkRevision: previous.linkRevision + 1 }));
 
   selectPartner = (item) => {
     const {
-      partner, ordersOpened, knownLinks, tab,
+      partner, ordersOpened, linkRevision, tab,
     } = this.state;
     if (partner && partner.uuid === item.uuid) return;
     this.setState({
-      ...initialState, partner: item, ordersOpened, knownLinks, tab,
+      ...initialState, partner: item, ordersOpened, linkRevision, tab,
     });
   };
 
@@ -144,15 +146,11 @@ class BiledoCatalogView extends React.Component {
     const { profile, classes } = this.props;
     const {
       partner, venue, linkedPartner, linkedSight, event, term, variant,
-      step, tab, ordersOpened, busy, saved, knownLinks, linkedOffer,
+      step, tab, ordersOpened, busy, saved, linkRevision, linkedOffer,
     } = this.state;
     const roles = (profile && profile.roles) || [];
     const allowed = roles.some(role => role === 'ADMIN' || role === 'ROOT');
     const partnerPath = partner && `${api}/partners/${partner.uuid}`;
-    const venueKey = venue && `${partnerPath}/venues/${venue.uuid}`;
-    const offerKey = event && `${venueKey}/events/${event.uuid}`;
-    const hpLabel = (key, fallback = 'HP: sprawdź po wyborze') => (knownLinks[key]
-      ? `Powiązany z HP ${knownLinks[key].id}` : fallback);
     let reachable = 0;
     if (linkedPartner) reachable = 1;
     if (linkedSight) reachable = 2;
@@ -205,6 +203,8 @@ class BiledoCatalogView extends React.Component {
                         <Grid item xs={12} sm={6}>
                           <CatalogList
                             title="Partner do importu zbiorczego"
+                            showHpLinks
+                            refreshKey={linkRevision}
                             path={`${api}/partners`}
                             selected={partner && partner.uuid}
                             onSelect={this.selectPartner}
@@ -219,7 +219,7 @@ class BiledoCatalogView extends React.Component {
                             name={partner.name || partner.uuid}
                             path={`${partnerPath}/link`}
                             onBusyChange={this.setBusy}
-                            onLinked={item => this.rememberLink(partnerPath, item, 'linkedPartner')}
+                            onLinked={item => this.rememberLink(item, 'linkedPartner')}
                           />
                           )}
                         </Grid>
@@ -230,6 +230,7 @@ class BiledoCatalogView extends React.Component {
                         key={`${partner.uuid}/${linkedPartner.id}`}
                         partner={partner}
                         linkedPartner={linkedPartner}
+                        onCatalogChanged={this.refreshLinks}
                         onBusyChange={this.setBusy}
                       />
                     )}
@@ -262,9 +263,11 @@ class BiledoCatalogView extends React.Component {
                         <Grid item xs={12} sm={6}>
                           <CatalogList
                             title="1. Partner z Biledo"
+                            showHpLinks
+                            refreshKey={linkRevision}
                             path={`${api}/partners`}
                             selected={partner && partner.uuid}
-                            secondary={item => [hpLabel(`${api}/partners/${item.uuid}`), availability(item.available)].filter(Boolean).join(' · ')}
+                            secondary={item => availability(item.available)}
                             onSelect={this.selectPartner}
                             disabled={busy}
                           />
@@ -277,7 +280,7 @@ class BiledoCatalogView extends React.Component {
                               name={partner.name || partner.uuid}
                               path={`${partnerPath}/link`}
                               onBusyChange={this.setBusy}
-                              onLinked={item => this.rememberLink(partnerPath, item, 'linkedPartner')}
+                              onLinked={item => this.rememberLink(item, 'linkedPartner')}
                             />
                           ) : (
                             <Typography className={classes.guidance}>
@@ -295,9 +298,11 @@ class BiledoCatalogView extends React.Component {
                               <CatalogList
                                 key={`${partnerPath}/venues`}
                                 title="2. Obiekt z Biledo"
+                                showHpLinks
+                                refreshKey={linkRevision}
                                 path={`${partnerPath}/venues`}
                                 emptyText="Biledo nie udostępnia miejsc dla tego partnera. Wybierz innego partnera lub wyjaśnij brak obiektu z dostawcą."
-                                secondary={item => [hpLabel(`${partnerPath}/venues/${item.uuid}`), item.city, item.address].filter(Boolean).join(' · ')}
+                                secondary={item => [item.city, item.address].filter(Boolean).join(' · ')}
                                 selected={venue && venue.uuid}
                                 onSelect={this.selectVenue}
                                 disabled={busy}
@@ -311,7 +316,7 @@ class BiledoCatalogView extends React.Component {
                                   sourceVenue={venue}
                                   path={`${partnerPath}/venues/${venue.uuid}/link`}
                                   onBusyChange={this.setBusy}
-                                  onLinked={item => this.rememberLink(venueKey, item, 'linkedSight')}
+                                  onLinked={item => this.rememberLink(item, 'linkedSight')}
                                 />
                               ) : (
                                 <Typography className={classes.guidance}>
@@ -329,9 +334,12 @@ class BiledoCatalogView extends React.Component {
                           <CatalogList
                             key={`${partnerPath}/events`}
                             title="3. Wydarzenie"
+                            showHpLinks
+                            refreshKey={linkRevision}
+                            linkVenue={venue.uuid}
                             path={`${partnerPath}/events`}
                             selected={event && event.uuid}
-                            secondary={item => [hpLabel(`${venueKey}/events/${item.uuid}`, 'HP: sprawdź przy zapisie'), availability(item.available)].filter(Boolean).join(' · ')}
+                            secondary={item => availability(item.available)}
                             onSelect={this.selectEvent}
                             disabled={busy}
                           />
@@ -415,9 +423,9 @@ class BiledoCatalogView extends React.Component {
                           variant={variant}
                           linkedSight={linkedSight}
                           onBusyChange={this.setBusy}
-                          onLinkedOffer={item => this.rememberLink(offerKey, item, 'linkedOffer')}
+                          onLinkedOffer={item => this.rememberLink(item, 'linkedOffer')}
                           onSaved={(result) => {
-                            this.rememberLink(offerKey, { id: result.offerId, name: event.name }, 'linkedOffer');
+                            this.rememberLink({ id: result.offerId, name: event.name }, 'linkedOffer');
                             this.setState({ saved: true });
                           }}
                         />
@@ -449,7 +457,7 @@ class BiledoCatalogView extends React.Component {
                         <Button
                           disabled={busy}
                           onClick={() => this.setState({
-                            ...initialState, ordersOpened, knownLinks,
+                            ...initialState, ordersOpened, linkRevision,
                           })}
                         >
                           Rozpocznij nowy import
@@ -470,8 +478,9 @@ class BiledoCatalogView extends React.Component {
                         </div>
                       ))}
                       <Typography color="textSecondary" style={{ marginTop: 16 }}>
-                        Oznaczenia na listach dotyczą powiązań sprawdzonych w tej sesji.
-                        Po wyborze ponownie odczytujemy stan z HP.
+                        Oznaczenia na listach pochodzą z zapisanych powiązań HP.
+                        Połączenie nie oznacza publikacji ani zaimportowania wszystkich terminów.
+                        Możesz wybrać połączoną pozycję, aby ją uzupełnić.
                       </Typography>
                       <Typography color="textSecondary" style={{ marginTop: 16 }}>
                         Sam wybór niczego nie publikuje.

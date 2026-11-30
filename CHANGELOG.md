@@ -12,6 +12,11 @@
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.
 
+## 1.6.16 — 2026-11-30
+
+* Show saved HP binding badges on Biledo partner, venue and event lists before selection, including bulk import. Display HP IDs, distinguish another venue and mappings requiring review, and refresh the current page after imports. No session-only guessing or name-based matching.
+* Missing metadata stays unknown. Linked records remain selectable for supplements; a binding does not imply publication or a complete import. Requires backend 2.0.20.36 and the existing 2.0.20.35 offer links migration.
+
 ## 1.6.15 — 2026-11-30
 
 * Add operator-controlled bulk import of a partner's venues/offers and later catalog supplements, with paginated preview, duplicate review, existing HP selection, per-row outcomes and retries. Events without terms can be assigned to a venue and saved as drafts.

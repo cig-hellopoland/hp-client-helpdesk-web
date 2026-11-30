@@ -28,7 +28,15 @@ function fixture() {
     if (/\/offers\/\d+\/variants$/.test(path)) {
       return Promise.resolve({ data: variants[path.split('/')[4]] || [] });
     }
-    if (path.includes('/venues?page=')) return Promise.resolve(page([{ uuid: 'v', name: 'Sala' }]));
+    if (path.includes('/venues?page=')) {
+      return Promise.resolve(page([{
+        uuid: 'v',
+        name: 'Sala',
+        hpLinks: venueLinked ? [{
+          id: 22, name: 'Rekord HP', venueRef: 'v', requiresReview: false,
+        }] : [],
+      }]));
+    }
     if (path.includes('/events?page=')) {
       return Promise.resolve(page([
         { uuid: 'e', name: 'Wystawa' }, { uuid: 'empty', name: 'Bez terminów' },
@@ -158,4 +166,14 @@ test('offer-only scope cannot silently create a missing venue when a review has 
   await waitForElement(() => view.getByText('Nie znaleziono podobnych rekordów w HP.'));
   expect(view.getByText('Zatwierdź i zapisz wybrane obiekty').closest('button').disabled).toBe(true);
   expect(post).not.toHaveBeenCalled();
+});
+
+test('an uncertain venue save does not keep claiming that its HP binding is absent', async () => {
+  const { view, post } = fixture();
+  fireEvent.change(view.getByLabelText('Zakres importu'), { target: { value: 'venues' } });
+  post.mockRejectedValueOnce(new Error('Nieznany wynik zapisu'));
+  await loadAndSaveVenues(view);
+  await waitForElement(() => view.getByText('Nieznany wynik zapisu'));
+  expect(view.getByText('Powiązanie HP: nie ustalono')).toBeTruthy();
+  expect(view.queryByText('Niepołączone z HP')).toBeNull();
 });

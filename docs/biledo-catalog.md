@@ -50,3 +50,20 @@ W każdym kroku widać podsumowanie partnera, obiektu, wydarzenia, terminu i bil
 Wersja wymaga wdrożenia **tylko Helpdesku 1.6.9** z brancha `codex/biledo-integration`; używa istniejącego API integracji. Nie przygotowano paczki ani nie wykonywano wdrożenia na serwerze.
 
 Weryfikacja lokalna: 21 testów Biledo (import, kolejność powiązań, duplikaty, zwroty, poczta i uprawnienia), ESLint oraz przejście procesu w przeglądarce na kontrolowanych danych. Sprawdzono puste terminy, przejście wstecz, oddzielną zakładkę zamówień, zapis bez automatycznego włączenia/publikacji oraz widok 1600×1000 i 390×844 bez przewijania poziomego. Zrzuty: `output/biledo-ux/01-partner-desktop.png` do `06-zapisany-wariant-mobile.png` w głównym katalogu HelloPoland. To lokalny podgląd z atrapą API i uproszczonym otoczeniem Layout; rzeczywiste wyszukiwanie i zapis na TST wymagają odbioru po wdrożeniu.
+
+
+## Rekordy już obecne w HP — 1.6.10, 30.11.2026
+
+Partner, obiekt i oferta mogą już istnieć w HP. Ekran rozróżnia:
+
+- **Już powiązany z HP** — backend zwrócił zapisane powiązanie Biledo z konkretnym rekordem HP. Pokazujemy nazwę i ID. Poprawny, dostępny rekord można wykorzystać bez ponownego tworzenia ani zapisu powiązania.
+- **Znaleziono rekordy w HP — sprawdź zgodność** — są wyniki wyszukiwania, ale podobieństwo nazwy nie dowodzi tożsamości. Operator sprawdza dane, wybiera rekord i zatwierdza powiązanie lub zapis wariantu.
+- **Istnieje w HP · powiązany z Biledo** — partner/obiekt ma potwierdzone powiązanie; można przejść dalej. Oznaczenie nie twierdzi, że rekord powstał podczas bieżącego importu.
+
+Listy partnerów, obiektów i wydarzeń pokazują ID potwierdzonych powiązań sprawdzonych w tej sesji, także po zmianie wyboru i rozpoczęciu kolejnego importu. Nie odczytujemy osobno każdego rekordu całego katalogu. Pozycje jeszcze niesprawdzone mają informację „HP: sprawdź po wyborze” lub dla ofert „HP: sprawdź przy zapisie”, a nie oznaczenie nieobecności w HP. Ponowny wybór wymaga aktualnego odczytu i nie odblokowuje dalszego kroku wyłącznie na podstawie zapamiętanego oznaczenia. Ofertę rozpoznajemy w kontekście partnera, obiektu i wydarzenia, a nie samej nazwy.
+
+W kroku zapisu pokazujemy, czy wariant trafi do istniejącej oferty HP, czy powstanie nowa oferta robocza. Wynik zapisu korzysta z flag backendu `createdOffer`/`createdVariant`: rozróżnia utworzenie oferty, dodanie wariantu oraz wariant już istniejący. Podsumowanie pokazuje ID oferty HP. Zapisane powiązanie do zablokowanego lub niezgodnego rekordu nadal jest widoczne, ale nie jest automatycznie używane; przyczyna blokady pozostaje na ekranie. Publikacja i włączenie wariantu wymagają osobnej decyzji.
+
+Wdrożenie tej zmiany: **tylko Helpdesk 1.6.10**, na dotychczasowym backendzie Biledo z endpointami sprawdzania konfliktów. Bez nowej migracji bazy ani zmian WP. Weryfikacja lokalna: 26 testów Biledo oraz ESLint zmienionych plików. Testy obejmują zapisane i podobne rekordy, zablokowane powiązanie, ponowny import oraz trzy wyniki zapisu oferty/wariantu; nie zastępują odbioru na TST.
+
+Sprawdzono też rzeczywiste komponenty w lokalnej przeglądarce Chromium na danych zastępczych: cały proces, zachowanie ceny przy powrocie, oddzielne zakładki i ekran 390 × 844 bez poziomego przewijania. Podglądy zapisano w nadrzędnym `output/biledo-ux/`; nie są to zrzuty z TST ani potwierdzenie działania API na serwerze.

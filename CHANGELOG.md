@@ -12,6 +12,11 @@
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.
 
+## 1.6.10 — 2026-11-30
+
+* Distinguish saved Biledo links from similar HP records for partners, venues and offers; show confirmed links on catalog lists during the session and recheck them on selection.
+* Explain reuse of existing HP records and distinguish creation of a draft offer from adding or reusing its ticket variant. Keep incompatible records blocked and publication explicit.
+
 ## 1.6.9 — 2026-11-30
 
 * Guide Biledo imports through partner, venue, event/term/ticket and save/publication steps; keep a selection summary and separate order/refund handling into its own tab.

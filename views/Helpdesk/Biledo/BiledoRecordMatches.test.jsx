@@ -33,6 +33,9 @@ test('requires an operator decision for a possible duplicate and never imports o
   const {
     view, onReview, onSelect, post,
   } = fixture(get);
+  await waitForElement(() => view.getByText('Znaleziono rekordy w HP — sprawdź zgodność'));
+  expect(view.queryByText('Już powiązany z HP')).toBeNull();
+  expect(onSelect).not.toHaveBeenCalled();
   fireEvent.click(await waitForElement(() => view.getByText('Podepnij istniejący HP 22')));
   expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 22 }));
   expect(onReview).not.toHaveBeenCalledWith('current');
@@ -40,6 +43,38 @@ test('requires an operator decision for a possible duplicate and never imports o
   expect(onSelect).toHaveBeenLastCalledWith(null);
   expect(onReview).toHaveBeenLastCalledWith('current');
   expect(post).not.toHaveBeenCalled();
+});
+
+test('distinguishes a saved HP link from name suggestions without creating a record', async () => {
+  const linked = { id: 22, name: 'Muzeum', selectable: true };
+  const get = jest.fn().mockResolvedValue({
+    data: {
+      candidates: [linked], linkedId: 22, reviewToken: 'current',
+    },
+  });
+  const { view, onSelect, post } = fixture(get);
+  await waitForElement(() => view.getByText('Już powiązany z HP'));
+  expect(view.getByText('Zapisane powiązanie z Biledo')).toBeTruthy();
+  expect(onSelect).toHaveBeenCalledWith(linked, true);
+  expect(view.queryByLabelText('Sprawdziłem podobne rekordy — chcę utworzyć nowy')).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+});
+
+test('a blocked saved link stays visibly linked but is not silently reused', async () => {
+  const get = jest.fn().mockResolvedValue({
+    data: {
+      candidates: [{
+        id: 22, name: 'Muzeum', selectable: false, reason: 'Rekord jest zablokowany.',
+      }],
+      linkedId: 22,
+      reviewToken: 'current',
+    },
+  });
+  const { view, onSelect } = fixture(get);
+  await waitForElement(() => view.getByText('Już powiązany z HP'));
+  expect(view.getByText('Rekord jest zablokowany.')).toBeTruthy();
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(view.queryByLabelText('Sprawdziłem podobne rekordy — chcę utworzyć nowy')).toBeNull();
 });
 
 test('shows an incompatible supplier without allowing the operator to attach it', async () => {

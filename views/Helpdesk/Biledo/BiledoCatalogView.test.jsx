@@ -84,6 +84,7 @@ test('guides partner and venue linking before an explicit draft save without aut
   fireEvent.change(view.getByLabelText('Cena detaliczna w PLN'), { target: { value: '49,90' } });
   fireEvent.submit(view.getByText('Zapisz wariant').closest('form'));
   await waitForElement(() => view.getByText(/Zapisano wariant w ofercie HP/));
+  expect(view.getByText('Powiązano z HP 50')).toBeTruthy();
   expect(post).toHaveBeenLastCalledWith(`${api}/drafts`, {
     sightId: 22,
     partner: 'p1',
@@ -96,6 +97,9 @@ test('guides partner and venue linking before an explicit draft save without aut
   });
   expect(put).not.toHaveBeenCalled();
   expect(view.getByLabelText('Wariant włączony').checked).toBe(false);
+  fireEvent.click(view.getByText('Rozpocznij nowy import'));
+  expect(view.getByText('Powiązany z HP 10')).toBeTruthy();
+  expect(view.queryByText('Powiązano z HP 50')).toBeNull();
 });
 
 test('does not request venue matches or allow the next step before the partner is linked', async () => {
@@ -156,6 +160,7 @@ test('changing the source partner clears downstream choices and prevents a stale
   await waitForElement(() => view.getByText('Podepnij istniejący HP 10'));
   expect(view.getByText('Dalej: obiekt').closest('button').disabled).toBe(true);
   expect(view.queryByLabelText('Cena detaliczna w PLN')).toBeNull();
+  expect(view.getByText('Powiązany z HP 10')).toBeTruthy();
   expect(post).toHaveBeenCalledTimes(2);
 });
 

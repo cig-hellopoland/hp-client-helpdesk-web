@@ -99,6 +99,10 @@ class BiledoRecordMatches extends React.Component {
     const {
       disabled, path, selectedId, label, searchLabel, allowCreate,
     } = this.props;
+    const linked = review && review.candidates.find(candidate => candidate.id === review.linkedId);
+    const selected = review && review.candidates.find(
+      candidate => String(candidate.id) === String(selectedId),
+    );
     return (
       <section aria-label={label}>
         <Typography variant="subtitle1">{label}</Typography>
@@ -129,6 +133,23 @@ class BiledoRecordMatches extends React.Component {
         {review && review.candidates.length === 0 && (
           <Typography>Nie znaleziono podobnych rekordów w HP.</Typography>
         )}
+        {review && review.candidates.length > 0 && (
+          <div style={{
+            padding: 12, marginTop: 8, borderLeft: '3px solid #008577', background: '#edf7f5',
+          }}
+          >
+            <Typography variant="subtitle1">
+              {linked ? 'Już powiązany z HP' : 'Znaleziono rekordy w HP — sprawdź zgodność'}
+            </Typography>
+            <Typography>
+              {linked ? `HP ${linked.id} · ${linked.name}. ${linked.selectable ? 'Korzystamy z zapisanego powiązania.' : 'Powiązanie wymaga wyjaśnienia przed dalszym importem.'}`
+                : 'Podobna nazwa nie potwierdza tożsamości. Sprawdź dane i wybierz właściwy rekord, aby uniknąć duplikatu.'}
+            </Typography>
+            {!linked && selected && (
+              <Typography>{`Wybrano HP ${selected.id} · ${selected.name}. Powiązanie wymaga zatwierdzenia przy zapisie.`}</Typography>
+            )}
+          </div>
+        )}
         {review && review.candidates.map(candidate => (
           <div
             key={candidate.id}
@@ -142,6 +163,10 @@ class BiledoRecordMatches extends React.Component {
             }}
           >
             <Typography>{`HP ${candidate.id} · ${candidate.name}`}</Typography>
+            <Typography variant="caption" color="textSecondary">
+              {candidate.id === review.linkedId ? 'Zapisane powiązanie z Biledo'
+                : 'Istnieje w HP · zgodność do potwierdzenia'}
+            </Typography>
             <Typography>{candidate.detail}</Typography>
             {candidate.reason && <Typography>{candidate.reason}</Typography>}
             <Button

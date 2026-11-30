@@ -22,10 +22,12 @@ test('selects an existing partner from the suggestions and only links it after o
   fireEvent.click(await waitForElement(() => view.getByText('Podepnij istniejący HP 22')));
   expect(post).not.toHaveBeenCalled();
   expect(view.getByLabelText('ID istniejącego partnera HP').value).toBe('22');
+  expect(view.getByText('Powiążemy Biledo z istniejącym rekordem HP 22. Nie utworzymy drugiego rekordu.')).toBeTruthy();
   fireEvent.submit(view.getByText('Powiąż istniejący rekord').closest('form'));
   await waitForElement(() => view.getByRole('status'));
   expect(post).toHaveBeenCalledWith('/partners/source/link', { hpId: 22, email: null });
   expect(onLinked).toHaveBeenCalledWith({ id: 22, name: 'Muzeum' });
+  expect(view.getByText('Istnieje w HP · powiązany z Biledo')).toBeTruthy();
 });
 
 test('a lookup failure prevents creation of a new partner even when a name and email are known', async () => {

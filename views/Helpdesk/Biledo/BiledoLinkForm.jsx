@@ -84,6 +84,7 @@ class BiledoLinkForm extends React.Component {
         }}
         >
           <Typography variant="h6">{partner ? 'Partner powiązany' : 'Obiekt powiązany'}</Typography>
+          <Typography variant="subtitle1">Istnieje w HP · powiązany z Biledo</Typography>
           <Typography role="status">{`Powiązano z HP ${linked.id} · ${linked.name}`}</Typography>
           <Typography style={{ marginTop: 8 }}>Możesz przejść do następnego kroku.</Typography>
         </Paper>
@@ -142,6 +143,11 @@ class BiledoLinkForm extends React.Component {
                 onChange={event => this.setState({ hpId: event.target.value.trim() })}
               />
             </details>
+          )}
+          {mode === 'existing' && hpId && (
+            <Typography style={{ margin: '12px 0' }}>
+              {`Powiążemy Biledo z istniejącym rekordem HP ${hpId}. Nie utworzymy drugiego rekordu.`}
+            </Typography>
           )}
           {partner && mode === 'create' && !hpId && (
             <TextField

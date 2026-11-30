@@ -35,6 +35,7 @@ class BiledoDraftForm extends React.Component {
       sightId: props.linkedSight ? String(props.linkedSight.id) : '',
       sight: props.linkedSight,
       offerId: '',
+      matchedOffer: null,
       name: props.event.name || '',
       price: '',
       busy: false,
@@ -208,16 +209,19 @@ class BiledoDraftForm extends React.Component {
 
   render() {
     const {
-      variant, partner, event: sourceEvent, term, linkedSight,
+      variant, partner, event: sourceEvent, term, linkedSight, onLinkedOffer,
     } = this.props;
     const {
       sightId, sight, offerId, name, price, busy, error, result,
-      enabled, saved, variants, placeChoice, reviewToken, published,
+      enabled, saved, variants, placeChoice, reviewToken, published, matchedOffer,
     } = this.state;
     const validSightId = /^[1-9]\d*$/.test(sightId) && Number.isSafeInteger(Number(sightId));
     const validOfferId = /^[1-9]\d*$/.test(offerId) && Number.isSafeInteger(Number(offerId));
     const canSave = sight && priceInMinor(price) && name.trim() && name.trim().length <= 255
       && (offerId ? validOfferId : reviewToken);
+    let resultLabel = 'Wariant już istnieje w ofercie HP ';
+    if (result && result.createdVariant) resultLabel = 'Zapisano wariant w ofercie HP ';
+    if (result && result.createdOffer) resultLabel = 'Utworzono nową ofertę roboczą HP ';
     const matchPath = sight && name.trim() ? `/integrations/biledo/offers/matches?${new URLSearchParams({
       sightId: sight.id,
       name: name.trim(),
@@ -293,11 +297,24 @@ class BiledoDraftForm extends React.Component {
                   disabled={busy}
                   selectedId={offerId}
                   onReview={token => this.setState({ reviewToken: token })}
-                  onSelect={candidate => this.setState({ offerId: candidate ? String(candidate.id) : '', variants: [] })}
+                  onSelect={(candidate, mapped) => {
+                    this.setState({ offerId: candidate ? String(candidate.id) : '', matchedOffer: candidate, variants: [] });
+                    if (mapped) onLinkedOffer(candidate);
+                  }}
                 />
               </Grid>
             )}
             <Grid item xs={12}>
+              {offerId && (
+                <Typography style={{ padding: 12, background: '#edf7f5', marginBottom: 12 }}>
+                  {`Istniejąca oferta HP ${offerId}${matchedOffer ? ` · ${matchedOffer.name}` : ''}. Zapis doda wariant do tej oferty; nie utworzy nowej oferty.`}
+                </Typography>
+              )}
+              {!offerId && reviewToken && (
+                <Typography style={{ marginBottom: 12 }}>
+                  Zapis utworzy nową ofertę roboczą i doda wybrany wariant.
+                </Typography>
+              )}
               <details>
                 <summary style={{ cursor: 'pointer' }}>Znam ID oferty HP — zarządzaj zapisanymi wariantami</summary>
                 <TextField
@@ -307,7 +324,7 @@ class BiledoDraftForm extends React.Component {
                   value={offerId}
                   disabled={busy}
                   onChange={event => this.setState({
-                    offerId: event.target.value.trim(), variants: [],
+                    offerId: event.target.value.trim(), matchedOffer: null, variants: [],
                   })}
                 />
                 <Button type="button" disabled={busy || !validOfferId} onClick={this.loadVariants}>
@@ -352,7 +369,7 @@ class BiledoDraftForm extends React.Component {
         {error && <Typography role="alert" color="error">{error}</Typography>}
         {result && (
           <Typography role="status" style={{ marginTop: 12 }}>
-            {result.createdVariant ? 'Zapisano wariant w ofercie HP ' : 'Wariant już istnieje w ofercie HP '}
+            {resultLabel}
             {result.offerId}
             .
           </Typography>
@@ -414,7 +431,10 @@ BiledoDraftForm.propTypes = {
   linkedSight: PropTypes.shape({ id: PropTypes.number, name: PropTypes.string }),
   onBusyChange: PropTypes.func,
   onSaved: PropTypes.func,
+  onLinkedOffer: PropTypes.func,
 };
 
-BiledoDraftForm.defaultProps = { linkedSight: null, onBusyChange: () => {}, onSaved: () => {} };
+BiledoDraftForm.defaultProps = {
+  linkedSight: null, onBusyChange: () => {}, onSaved: () => {}, onLinkedOffer: () => {},
+};
 export default BiledoDraftForm;

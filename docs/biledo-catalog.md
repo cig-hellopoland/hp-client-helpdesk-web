@@ -86,3 +86,14 @@ Odczyt jest zbiorczy, po maksymalnie 200 unikalnych ID w partii; nie ma żądani
 Wdrożenie: najpierw **backend 2.0.20.30**, następnie **Helpdesk 1.6.11**. Ta poprawka nie wymaga nowej migracji bazy ani WP. Wersja zawiera również poprzednie zmiany ergonomii importu 1.6.9–1.6.10. Odbiór na TST: sprawdzić rekord HP bez powiązań, istniejący partner/obiekt powiązany z Biledo, ofertę HT, ofertę Biledo, konto o ograniczonym zakresie i błąd odczytu; samo wejście w ekran nie może tworzyć ani publikować rekordów.
 
 Weryfikacja lokalna: 82 testy interfejsu (16 zestawów) przeszły. Nowe komponenty i testy przeszły ESLint; w siedmiu istniejących widokach nie przybyło błędów względem HEAD (pozostają wcześniejsze uwagi formatowania). Zawijanie oznaczeń sprawdzono w Chromium przy szerokości 1440 i 390 px na rzeczywistych współdzielonych komponentach z danymi zastępczymi. Podgląd w nadrzędnym `output/catalog-providers/` jest demonstracją oznaczeń, nie pełnych stron ani wdrożenia TST.
+
+
+## Przewijanie długich list — Helpdesk 1.6.12
+
+Listy katalogu Biledo (partnerzy, obiekty, wydarzenia, terminy, warianty) i listy pasujących rekordów HP (partnerzy, obiekty, oferty) korzystają ze wspólnego przewijanego obszaru. Jego wysokość nie przekracza 420 px ani 55% wysokości okna. Pasek przewijania pojawia się przy nadmiarze treści; miejsce na pasek jest zarezerwowane, aby szerokość wyników nie zmieniała się przy przewijaniu. Obszar ma nazwę dla czytnika ekranu i można wejść do niego klawiszem Tab, a następnie przewijać klawiaturą. Dotarcie do końca listy nie przenosi automatycznie przewijania na całą stronę.
+
+Wyszukiwarka, status dopasowania, liczba wyników HP, potwierdzenie świadomego utworzenia nowego rekordu, paginacja oraz przyciski zapisu pozostają poza przewijanymi wynikami. Nadal obowiązuje ręczne wskazanie/powiązanie lub utworzenie rekordu i osobna publikacja. Na małym ekranie znacznik „Wybrano” nie łamie się wewnątrz słowa.
+
+Weryfikacja lokalna: 26 testów Biledo i ESLint trzech zmienionych komponentów przeszły. W Chromium na rzeczywistym widoku z zastępczym API sprawdzono 50 partnerów Biledo i 50 wyników HP: oba obszary miały 420 px wysokości zamiast 3754/6624 px pełnej zawartości. Przewinięto klawiaturą do końca i poprawnie wybrano 50. wynik HP. Wyszukiwarka i zapis pozostawały poza obszarem wyników. Przy szerokości 390 px nie było poziomego przepełnienia. Podglądy lokalne są w nadrzędnym `output/biledo-scroll/`; nie jest to odbiór TST.
+
+Do wdrożenia tej poprawki wystarczy Helpdesk 1.6.12 z brancha Biledo. Bez dodatkowej zmiany backendu, migracji i WP. Wcześniejsza poprawka HTTP 403 w backendzie 2.0.20.31 pozostaje oddzielnym wymaganym wdrożeniem, jeśli nie została jeszcze zastosowana.

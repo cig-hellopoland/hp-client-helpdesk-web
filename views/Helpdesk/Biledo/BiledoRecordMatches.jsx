@@ -6,6 +6,7 @@ import Checkbox from '@material-ui/core/Checkbox';
 import FormControlLabel from '@material-ui/core/FormControlLabel';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
+import BiledoScrollArea from './BiledoScrollArea';
 
 class BiledoRecordMatches extends React.Component {
   static contextType = ReactReduxContext;
@@ -150,35 +151,44 @@ class BiledoRecordMatches extends React.Component {
             )}
           </div>
         )}
-        {review && review.candidates.map(candidate => (
-          <div
-            key={candidate.id}
-            style={{
-              marginTop: 8,
-              padding: 12,
-              borderRadius: 4,
-              border: String(candidate.id) === String(selectedId)
-                ? '1px solid #008577' : '1px solid #dce4e4',
-              background: String(candidate.id) === String(selectedId) ? '#edf7f5' : undefined,
-            }}
-          >
-            <Typography>{`HP ${candidate.id} · ${candidate.name}`}</Typography>
-            <Typography variant="caption" color="textSecondary">
-              {candidate.id === review.linkedId ? 'Zapisane powiązanie z Biledo'
-                : 'Istnieje w HP · zgodność do potwierdzenia'}
-            </Typography>
-            <Typography>{candidate.detail}</Typography>
-            {candidate.reason && <Typography>{candidate.reason}</Typography>}
-            <Button
-              type="button"
-              disabled={disabled || busy || !candidate.selectable}
-              onClick={() => this.choose(candidate)}
-            >
-              {String(candidate.id) === String(selectedId)
-                ? 'Wybrano istniejący rekord' : `Podepnij istniejący HP ${candidate.id}`}
-            </Button>
-          </div>
-        ))}
+        {review && review.candidates.length > 0 && (
+        <React.Fragment>
+          <Typography variant="caption" color="textSecondary" style={{ display: 'block', marginTop: 8 }}>
+            {`Wyniki w HP: ${review.candidates.length}${review.more ? '+' : ''}`}
+          </Typography>
+          <BiledoScrollArea label={`${label} — lista wyników`}>
+            {review.candidates.map(candidate => (
+              <div
+                key={candidate.id}
+                style={{
+                  marginTop: 8,
+                  padding: 12,
+                  borderRadius: 4,
+                  border: String(candidate.id) === String(selectedId)
+                    ? '1px solid #008577' : '1px solid #dce4e4',
+                  background: String(candidate.id) === String(selectedId) ? '#edf7f5' : undefined,
+                }}
+              >
+                <Typography>{`HP ${candidate.id} · ${candidate.name}`}</Typography>
+                <Typography variant="caption" color="textSecondary">
+                  {candidate.id === review.linkedId ? 'Zapisane powiązanie z Biledo'
+                    : 'Istnieje w HP · zgodność do potwierdzenia'}
+                </Typography>
+                <Typography>{candidate.detail}</Typography>
+                {candidate.reason && <Typography>{candidate.reason}</Typography>}
+                <Button
+                  type="button"
+                  disabled={disabled || busy || !candidate.selectable}
+                  onClick={() => this.choose(candidate)}
+                >
+                  {String(candidate.id) === String(selectedId)
+                    ? 'Wybrano istniejący rekord' : `Podepnij istniejący HP ${candidate.id}`}
+                </Button>
+              </div>
+            ))}
+          </BiledoScrollArea>
+        </React.Fragment>
+        )}
         {review && review.more && (
           <Typography>
             Pokazano pierwszych 50 wyników. Wyszukaj dokładniejszą nazwę lub identyfikator.

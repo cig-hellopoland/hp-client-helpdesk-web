@@ -9,6 +9,7 @@ import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
 import Paper from '@material-ui/core/Paper';
 import Typography from '@material-ui/core/Typography';
+import BiledoScrollArea from './BiledoScrollArea';
 
 class CatalogList extends React.Component {
   static contextType = ReactReduxContext;
@@ -74,37 +75,43 @@ class CatalogList extends React.Component {
         )}
         {data && data.items.length === 0 && <Typography color="textSecondary">{emptyText}</Typography>}
         {data && data.items.length > 0 && (
-        <List disablePadding style={{ maxHeight: 420, overflowY: 'auto' }}>
-          {data.items.map(item => (
-            onSelect ? (
-              <ListItem
-                key={item.uuid}
-                button
-                component="button"
-                type="button"
-                selected={selected === item.uuid}
-                aria-pressed={selected === item.uuid}
-                disabled={disabled || !!unavailable(item)}
-                style={{
-                  width: '100%',
-                  textAlign: 'left',
-                  borderRadius: 4,
-                  marginBottom: 4,
-                  border: selected === item.uuid ? '2px solid #008577' : '2px solid transparent',
-                  background: selected === item.uuid ? '#e3f2ef' : undefined,
-                }}
-                onClick={() => onSelect(item)}
-              >
-                <ListItemText primary={primary(item)} secondary={secondary(item)} />
-                {selected === item.uuid && <Typography color="primary" variant="caption">Wybrano</Typography>}
-              </ListItem>
-            ) : (
-              <ListItem key={item.uuid}>
-                <ListItemText primary={primary(item)} secondary={secondary(item)} />
-              </ListItem>
-            )
-          ))}
-        </List>
+        <BiledoScrollArea label={`Lista: ${title}`}>
+          <List disablePadding>
+            {data.items.map(item => (
+              onSelect ? (
+                <ListItem
+                  key={item.uuid}
+                  button
+                  component="button"
+                  type="button"
+                  selected={selected === item.uuid}
+                  aria-pressed={selected === item.uuid}
+                  disabled={disabled || !!unavailable(item)}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    borderRadius: 4,
+                    marginBottom: 4,
+                    border: selected === item.uuid ? '2px solid #008577' : '2px solid transparent',
+                    background: selected === item.uuid ? '#e3f2ef' : undefined,
+                  }}
+                  onClick={() => onSelect(item)}
+                >
+                  <ListItemText primary={primary(item)} secondary={secondary(item)} />
+                  {selected === item.uuid && (
+                    <Typography color="primary" variant="caption" style={{ marginLeft: 8, flexShrink: 0, whiteSpace: 'nowrap' }}>
+                      Wybrano
+                    </Typography>
+                  )}
+                </ListItem>
+              ) : (
+                <ListItem key={item.uuid}>
+                  <ListItemText primary={primary(item)} secondary={secondary(item)} />
+                </ListItem>
+              )
+            ))}
+          </List>
+        </BiledoScrollArea>
         )}
         {paged && (page > 1 || (data && data.hasMore)) && (
         <Grid container alignItems="center" spacing={8} style={{ marginTop: 8 }}>

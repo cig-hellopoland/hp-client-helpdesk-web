@@ -19,6 +19,7 @@ import CatalogList from './BiledoCatalogList';
 import BiledoDraftForm from './BiledoDraftForm';
 import BiledoLinkForm from './BiledoLinkForm';
 import BiledoOrderPanel from './BiledoOrderPanel';
+import BiledoBulkImport from './BiledoBulkImport';
 
 const api = '/integrations/biledo';
 const dateTime = new Intl.DateTimeFormat('pl-PL', {
@@ -93,10 +94,12 @@ class BiledoCatalogView extends React.Component {
   }));
 
   selectPartner = (item) => {
-    const { partner, ordersOpened, knownLinks } = this.state;
+    const {
+      partner, ordersOpened, knownLinks, tab,
+    } = this.state;
     if (partner && partner.uuid === item.uuid) return;
     this.setState({
-      ...initialState, partner: item, ordersOpened, knownLinks,
+      ...initialState, partner: item, ordersOpened, knownLinks, tab,
     });
   };
 
@@ -188,9 +191,50 @@ class BiledoCatalogView extends React.Component {
               >
                 <Tab id="biledo-import-tab" aria-controls="biledo-import-panel" label="Import ofert" disabled={busy} />
                 <Tab id="biledo-orders-tab" aria-controls="biledo-orders-panel" label="Zamówienia i zwroty" disabled={busy} />
+                <Tab id="biledo-bulk-tab" aria-controls="biledo-bulk-panel" label="Import zbiorczy i uzupełnianie" disabled={busy} />
               </Tabs>
               <div id="biledo-orders-panel" role="tabpanel" aria-labelledby="biledo-orders-tab" hidden={tab !== 1}>
                 {ordersOpened && <BiledoOrderPanel />}
+              </div>
+              <div id="biledo-bulk-panel" role="tabpanel" aria-labelledby="biledo-bulk-tab" hidden={tab !== 2}>
+                {tab === 2 && (
+                  <React.Fragment>
+                    <details open={!linkedPartner}>
+                      <summary>1. Wybierz, utwórz lub powiąż partnera HP</summary>
+                      <Grid container spacing={16} style={{ marginTop: 12 }}>
+                        <Grid item xs={12} sm={6}>
+                          <CatalogList
+                            title="Partner do importu zbiorczego"
+                            path={`${api}/partners`}
+                            selected={partner && partner.uuid}
+                            onSelect={this.selectPartner}
+                            disabled={busy}
+                          />
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                          {partner && (
+                          <BiledoLinkForm
+                            key={`bulk/${partner.uuid}`}
+                            partner
+                            name={partner.name || partner.uuid}
+                            path={`${partnerPath}/link`}
+                            onBusyChange={this.setBusy}
+                            onLinked={item => this.rememberLink(partnerPath, item, 'linkedPartner')}
+                          />
+                          )}
+                        </Grid>
+                      </Grid>
+                    </details>
+                    {partner && linkedPartner && (
+                      <BiledoBulkImport
+                        key={`${partner.uuid}/${linkedPartner.id}`}
+                        partner={partner}
+                        linkedPartner={linkedPartner}
+                        onBusyChange={this.setBusy}
+                      />
+                    )}
+                  </React.Fragment>
+                )}
               </div>
               <div id="biledo-import-panel" role="tabpanel" aria-labelledby="biledo-import-tab" hidden={tab !== 0}>
                 <Paper className={classes.header}>

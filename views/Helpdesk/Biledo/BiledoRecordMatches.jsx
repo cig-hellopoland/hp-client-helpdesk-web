@@ -108,7 +108,7 @@ class BiledoRecordMatches extends React.Component {
       <section aria-label={label}>
         <Typography variant="subtitle1">{label}</Typography>
         <TextField
-          id={`${label.replace(/\s+/g, '-')}-search`}
+          id={`biledo-match-${encodeURIComponent(path || label)}`}
           label={searchLabel}
           value={search}
           fullWidth

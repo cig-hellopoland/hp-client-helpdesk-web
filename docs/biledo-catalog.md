@@ -116,3 +116,11 @@ W zwykłej edycji oferty zakładka „Terminy i bilety” odczytuje dostawcę z 
 Ładowanie, błąd, brak dostawcy lub przejście na inną ofertę nie otwiera formularza HT. Retry i komunikat pochodzą z istniejącego komponentu metadanych. Zachowano role edycji HT. Lokalnie przeszło 27 testów tej ścieżki i oznaczeń dostawców oraz ESLint.
 
 Wdrożenie: backend 2.0.20.34 → Helpdesk 1.6.14, bez migracji i WP. Backend lokalnie blokuje tworzenie pul HT dla zewnętrznych ofert i poprawia uprawnienia odziedziczonych metod zadania dostępności HT. Odbiór TST pozostaje do wykonania po wdrożeniu przez użytkownika.
+
+## Import zbiorczy i uzupełnianie — 1.6.15
+
+Nowa zakładka pozwala wybrać/utworzyć partnera HP i zaimportować cały jego katalog, same obiekty albo oferty do powiązanych obiektów. Można wybrać jeden obiekt po nazwie. Najpierw operator zatwierdza obiekty, następnie oferty i warianty; przegląd duplikatów działa w obu etapach. Cały odczyt katalogu uwzględnia kolejne strony. Wydarzenie bez terminów można przypisać ręcznie do obiektu i zapisać jako ofertę roboczą.
+
+Cenę detaliczną proponujemy tylko z sugerowanej ceny Biledo. Brakującą cenę operator uzupełnia lub odznacza wariant. Warianty już zapisane zachowują cenę i ustawienia; nowe pozostają wyłączone. Import nie publikuje ofert, nie zmienia treści istniejących rekordów i nie działa cyklicznie. Wyniki i błędy są pokazywane dla każdej pozycji; ponowienie uzupełnia braki. Po zamknięciu ekranu zapisane dane pozostają, a kolejny podgląd rozpoznaje je przez trwałe identyfikatory.
+
+Wdrożenie: migracja `add_external_offer_catalog_links.sql` → backend 2.0.20.35 → Helpdesk 1.6.15. Bez zmiany WP. Szczegóły i polecenie migracji TST: dokument backendu `docs/2026-11-30-biledo-import-zbiorczy.md`. Testy i podgląd Chromium są lokalne; nie wdrożono ani nie zaimportowano danych do TST.

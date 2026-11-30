@@ -112,6 +112,16 @@ test('does not request venue matches or allow the next step before the partner i
   expect(view.queryByLabelText('Numer referencyjny HP')).toBeNull();
 });
 
+test('keeps the bulk tab open when selecting a different source partner and never imports automatically', async () => {
+  const { view, post } = fixture();
+  fireEvent.click(view.getByText('Import zbiorczy i uzupełnianie'));
+  const partners = await waitForElement(() => view.getAllByText('Teatr'));
+  fireEvent.click(partners[partners.length - 1]);
+  await waitForElement(() => view.getByText('Podepnij istniejący HP 10'));
+  expect(document.getElementById('biledo-bulk-panel').hidden).toBe(false);
+  expect(post).not.toHaveBeenCalled();
+});
+
 test('preserves the draft across navigation and separates orders from catalog import', async () => {
   const { view, post } = fixture();
   await reachDraft(view);

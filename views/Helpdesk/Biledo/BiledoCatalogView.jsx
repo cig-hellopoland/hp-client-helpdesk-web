@@ -264,6 +264,7 @@ class BiledoCatalogView extends React.Component {
                                 <BiledoLinkForm
                                   key={`${venue.uuid}/${linkedPartner.id}`}
                                   name={venue.name || venue.uuid}
+                                  sourceVenue={venue}
                                   path={`${partnerPath}/venues/${venue.uuid}/link`}
                                   onBusyChange={this.setBusy}
                                   onLinked={item => this.rememberLink(venueKey, item, 'linkedSight')}

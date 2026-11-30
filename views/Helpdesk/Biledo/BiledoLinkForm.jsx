@@ -68,7 +68,7 @@ class BiledoLinkForm extends React.Component {
 
   render() {
     const {
-      name, partner, canCreate, path, onLinked,
+      name, partner, canCreate, path, onLinked, sourceVenue,
     } = this.props;
     const {
       hpId, email, busy, error, linked, reviewToken, mode,
@@ -77,6 +77,24 @@ class BiledoLinkForm extends React.Component {
     const canSubmit = hpId ? existing
       : canCreate && reviewToken && (!partner || email.trim().length > 0);
     const createLabel = partner ? 'Utwórz partnera HP' : 'Utwórz obiekt HP';
+    const sourceAddress = sourceVenue && [sourceVenue.city, sourceVenue.address]
+      .filter(value => typeof value === 'string' && value.trim()).join(', ');
+    const hasDescription = sourceVenue && typeof sourceVenue.desc === 'string' && sourceVenue.desc.trim();
+    const sourceDetails = !partner && sourceVenue && (
+      <div style={{
+        padding: 12, margin: '12px 0', background: '#fff8e1', borderRadius: 4,
+      }}
+      >
+        <Typography variant="subtitle2">Dane obiektu z Biledo</Typography>
+        <Typography>{sourceAddress ? `Adres: ${sourceAddress}` : 'Adres: brak danych w Biledo.'}</Typography>
+        <Typography>{hasDescription ? 'Opis: dostępny w Biledo.' : 'Opis: brak danych w Biledo.'}</Typography>
+        <Typography variant="caption" component="div">
+          Dostępny adres i opis pobieramy przy tworzeniu nowego obiektu.
+          Powiązanie istniejącego obiektu zachowuje jego dane HP.
+          Brakujące informacje możesz uzupełnić w edycji obiektu HP.
+        </Typography>
+      </div>
+    );
     if (linked) {
       return (
         <Paper style={{
@@ -87,6 +105,7 @@ class BiledoLinkForm extends React.Component {
           <Typography variant="subtitle1">Istnieje w HP · powiązany z Biledo</Typography>
           <Typography role="status">{`Powiązano z HP ${linked.id} · ${linked.name}`}</Typography>
           <Typography style={{ marginTop: 8 }}>Możesz przejść do następnego kroku.</Typography>
+          {sourceDetails}
         </Paper>
       );
     }
@@ -97,6 +116,7 @@ class BiledoLinkForm extends React.Component {
       >
         <Typography variant="h6">{partner ? 'Partner w HelloPoland' : 'Obiekt w HelloPoland'}</Typography>
         <Typography color="textSecondary" gutterBottom>{name}</Typography>
+        {sourceDetails}
         <Tabs
           value={mode}
           indicatorColor="primary"
@@ -180,9 +200,12 @@ BiledoLinkForm.propTypes = {
   canCreate: PropTypes.bool,
   onLinked: PropTypes.func,
   onBusyChange: PropTypes.func,
+  sourceVenue: PropTypes.shape({
+    city: PropTypes.string, address: PropTypes.string, desc: PropTypes.string,
+  }),
 };
 
 BiledoLinkForm.defaultProps = {
-  partner: false, canCreate: true, onLinked: () => {}, onBusyChange: () => {},
+  partner: false, canCreate: true, onLinked: () => {}, onBusyChange: () => {}, sourceVenue: null,
 };
 export default BiledoLinkForm;

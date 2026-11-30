@@ -97,3 +97,14 @@ Wyszukiwarka, status dopasowania, liczba wyników HP, potwierdzenie świadomego 
 Weryfikacja lokalna: 26 testów Biledo i ESLint trzech zmienionych komponentów przeszły. W Chromium na rzeczywistym widoku z zastępczym API sprawdzono 50 partnerów Biledo i 50 wyników HP: oba obszary miały 420 px wysokości zamiast 3754/6624 px pełnej zawartości. Przewinięto klawiaturą do końca i poprawnie wybrano 50. wynik HP. Wyszukiwarka i zapis pozostawały poza obszarem wyników. Przy szerokości 390 px nie było poziomego przepełnienia. Podglądy lokalne są w nadrzędnym `output/biledo-scroll/`; nie jest to odbiór TST.
 
 Do wdrożenia tej poprawki wystarczy Helpdesk 1.6.12 z brancha Biledo. Bez dodatkowej zmiany backendu, migracji i WP. Wcześniejsza poprawka HTTP 403 w backendzie 2.0.20.31 pozostaje oddzielnym wymaganym wdrożeniem, jeśli nie została jeszcze zastosowana.
+
+
+## Dane źródłowe i brak treści — Helpdesk 1.6.13
+
+W kroku „Obiekt” pokazujemy adres i informację o opisie zwrócone przez Biledo, także po odczytaniu zapisanego powiązania. Puste pola są opisane jako brak danych u dostawcy. Przy utworzeniu nowego obiektu dostępny adres i opis pobiera backend; podpięcie istniejącego rekordu nie nadpisuje jego treści. Krok zapisu oferty wyjaśnia analogicznie dostępność opisu wydarzenia i zachowanie opisu istniejącej oferty.
+
+Dla obu obiektów Muzeum w sandboxie odczyt 30.11.2026 zwrócił pustą miejscowość, adres i opis. Dane trzeba uzupełnić ręcznie w HP lub uzyskać od dostawcy. Ten katalog nie dostarczył telefonu, zdjęć ani godzin otwarcia. Samo powiązanie partnera/obiektu nie publikuje oferty ani nie uruchamia sprzedaży.
+
+Wdrożenie: backend 2.0.20.33 → Helpdesk 1.6.13. Backend dodatkowo poprawia publiczne filtrowanie ofert zewnętrznych, które wcześniej mogły być odrzucane za brak puli HT. Bez nowej migracji i zmiany WP. Szczegóły techniczne są w dokumentacji backendu `docs/2026-11-30-biledo-widocznosc-i-dane-katalogu.md`.
+
+Weryfikacja lokalna: 84 testy Helpdesku i ESLint zmienionych komponentów przeszły. Podgląd rzeczywistych komponentów z zastępczym API w Chromium potwierdził komunikaty dla już powiązanego obiektu i brak opisu oferty; przy 390 px nie było poziomego przepełnienia. Nie jest to weryfikacja wdrożonego TST.

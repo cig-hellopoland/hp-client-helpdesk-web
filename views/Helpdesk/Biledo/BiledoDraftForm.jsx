@@ -238,6 +238,11 @@ class BiledoDraftForm extends React.Component {
       >
         <Typography variant="h6" component="h2" gutterBottom>4. Zapisz ofertę roboczą w HP</Typography>
         <Typography gutterBottom>{variant.name || 'Wybrany wariant Biledo'}</Typography>
+        <Typography variant="caption" component="div" style={{ marginBottom: 12 }}>
+          {typeof sourceEvent.desc === 'string' && sourceEvent.desc.trim()
+            ? 'Opis Biledo pobierzemy przy tworzeniu nowej oferty. Istniejący opis HP pozostanie zachowany.'
+            : 'Biledo nie przekazuje opisu tego wydarzenia. Opis możesz uzupełnić w edycji oferty HP.'}
+        </Typography>
         {variant.choices && variant.choices.length > 0 && (
           <TextField
             select

@@ -12,6 +12,11 @@
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.
 
+## 1.6.13 — 2026-11-30
+
+* Show available supplier address/description and explain missing Biledo data in venue matching, including already linked venues; explain event description import in the draft step. Existing HP content remains preserved.
+* Requires backend 2.0.20.33 for description import and corrected external offer visibility on the public portal.
+
 ## 1.6.12 — 2026-11-30
 
 * Constrain Biledo selection lists and HP matching results to an internally scrollable area, with a responsive height limit and keyboard scrolling. Keep search, result count, duplicate acknowledgement and save controls outside the scrolling results.

@@ -4,6 +4,42 @@ import { Provider } from 'react-redux';
 import { fireEvent, render, waitForElement } from 'react-testing-library';
 import BiledoLinkForm from './BiledoLinkForm';
 
+test('explains missing supplier address and description without inventing values or creating a venue', async () => {
+  const get = jest.fn().mockResolvedValue({ data: { candidates: [], reviewToken: 'current' } });
+  const post = jest.fn();
+  const store = createStore(() => ({}));
+  store.logicMiddleware = { httpClient: { get, post } };
+  const view = render(
+    <Provider store={store}>
+      <BiledoLinkForm name="Budynek wystaw" path="/partners/p/venues/v/link" sourceVenue={{ city: '', address: '', desc: '' }} />
+    </Provider>,
+  );
+  await waitForElement(() => view.getByText('Nie znaleziono podobnych rekordów w HP.'));
+  expect(view.getByText('Adres: brak danych w Biledo.')).toBeTruthy();
+  expect(view.getByText('Opis: brak danych w Biledo.')).toBeTruthy();
+  expect(post).not.toHaveBeenCalled();
+});
+
+test('keeps supplier content information visible for an already linked HP venue', async () => {
+  const get = jest.fn().mockResolvedValue({
+    data: {
+      candidates: [{ id: 22, name: 'Obiekt HP', selectable: true }], linkedId: 22, reviewToken: 'current',
+    },
+  });
+  const post = jest.fn();
+  const store = createStore(() => ({}));
+  store.logicMiddleware = { httpClient: { get, post } };
+  const view = render(
+    <Provider store={store}>
+      <BiledoLinkForm name="Budynek wystaw" path="/partners/p/venues/v/link" sourceVenue={{ city: 'Warszawa', address: 'Testowa 1', desc: 'Opis dostawcy' }} />
+    </Provider>,
+  );
+  await waitForElement(() => view.getByText('Obiekt powiązany'));
+  expect(view.getByText('Adres: Warszawa, Testowa 1')).toBeTruthy();
+  expect(view.getByText('Opis: dostępny w Biledo.')).toBeTruthy();
+  expect(post).not.toHaveBeenCalled();
+});
+
 test('selects an existing partner from the suggestions and only links it after operator submission', async () => {
   const get = jest.fn(() => Promise.resolve({
     data: {

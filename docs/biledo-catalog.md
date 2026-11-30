@@ -10,7 +10,7 @@ W formularzu instytucji lub miejsca podaj numer istniejącego rekordu HP albo ut
 
 ## Sprawdzenie duplikatów przed importem
 
-Formularze pokazują podobne rekordy HP i pozwalają wybrać „Podepnij istniejący”. Partnerów można dodatkowo wyszukać po e-mailu lub NIP, obiekty po nazwie, mieście lub ulicy, a oferty po nazwie w wybranym obiekcie. Zachowano możliwość wpisania znanego ID. Obiekt innego partnera, zablokowany rekord oraz oferta innego dostawcy lub innego źródła mają wyłączony wybór i opis przyczyny.
+Formularze pokazują podobne rekordy HP i pozwalają wybrać „Podepnij istniejący”. Partnerów można dodatkowo wyszukać po e-mailu lub NIP, obiekty po nazwie, mieście lub ulicy, a oferty po nazwie w wybranym obiekcie. Zachowano możliwość wpisania znanego ID. Od backendu 2.0.20.32 obiekty są podpowiadane i wyszukiwane wyłącznie wśród obiektów powiązanego partnera HP; obiekty innych partnerów nie pojawiają się na liście. Zablokowany rekord oraz oferta innego dostawcy lub innego źródła mają wyłączony wybór i opis przyczyny. Niezgodne, wcześniej zapisane powiązanie obiektu daje komunikat konfliktu i blokuje import.
 
 Jeżeli podobne rekordy nie są właściwe, zaznacz „Sprawdziłem podobne rekordy — chcę utworzyć nowy”, a następnie zapisz. Nie ma automatycznego scalania ani przepinania ofert HT na Biledo. Po zmianie nazwy, e-maila lub obiektu trzeba ponowić „Sprawdź istniejące rekordy”. Błąd odczytu blokuje tworzenie nowego rekordu. Backend ponownie sprawdza listę przy zapisie i wymaga odświeżenia, jeżeli w międzyczasie zmienił ją inny import. Pokazujemy do 50 wyników; szukanie dokładniejszej nazwy lub identyfikatora wyświetla dodatkowe trafienia z pierwszeństwem.
 

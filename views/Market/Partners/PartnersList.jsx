@@ -1,3 +1,4 @@
+import { CatalogProviders, CatalogProviderLabels } from 'components/CatalogProviders';
 import React, { Component, Fragment } from 'react';
 import PropTypes from 'prop-types';
 import { compose } from 'redux';
@@ -409,6 +410,7 @@ const extraFilters = [{
 {bulk.toolbar}
 
 {hasItems && sortedList.length > 0 && (
+<CatalogProviders kind="partners" items={items || []}>
   <Table aria-labelledby="tableTitle">
     <SortableTableHead
       selection={bulk.header}
@@ -417,13 +419,16 @@ const extraFilters = [{
       orderBy={orderBy}
       onRequestSort={this.handleRequestSort}
     />
-                  <TableBody>
-                    {
+    <TableBody>
+      {
                       sortedList.map(partner => (
                         <TableRow key={partner.id} hover>
                           {bulk.checkbox(partner)}
                           <TableCell>{partner.id}</TableCell>
-                          <TableCell>{partner.name}</TableCell>
+                          <TableCell>
+                            {partner.name}
+                            <CatalogProviderLabels id={partner.id} />
+                          </TableCell>
                           <TableCell>{partner.p24MerchantId}</TableCell>
                           <TableCell>{`${partner.commission} %`}</TableCell>
                           <TableCell>{partner.affiliateCode}</TableCell>
@@ -446,8 +451,9 @@ const extraFilters = [{
                         </TableRow>
                       ))
                     }
-                  </TableBody>
-                </Table>
+    </TableBody>
+  </Table>
+</CatalogProviders>
               )
             }
             <Menu

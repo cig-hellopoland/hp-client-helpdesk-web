@@ -1,3 +1,4 @@
+import { CatalogProviderDetails } from 'components/CatalogProviders';
 import React from 'react';
 import PropTypes from 'prop-types';
 import { compose } from 'redux';
@@ -495,6 +496,7 @@ class PartnersEdit extends React.Component {
               />
             </Grid>
           </Grid>
+          <CatalogProviderDetails kind="partners" id={itemId} />
           <Tabs
             className={classes.section}
             onChange={this.setSelectedTab}

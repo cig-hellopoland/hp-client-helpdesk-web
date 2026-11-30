@@ -1,3 +1,4 @@
+import { CatalogProviders, CatalogProviderLabels } from 'components/CatalogProviders';
 import React from 'react';
 import PropTypes from 'prop-types';
 import Link from 'next/link';
@@ -154,40 +155,45 @@ class SightEvents extends React.Component {
         }
         {items && items.length > 0
           && (
-            <Table aria-labelledby="items-list">
-              <SortableTableHead columns={tableColumns} orderBy="name" onRequestSort={() => {}} />
-              <TableBody>
-                {items.map(({
-                  blocked, id: itemId, name, published,
-                }) => (
-                  <TableRow key={itemId} hover>
-                    <TableCell className={classes.orderNumber}>{itemId}</TableCell>
-                    <TableCell>{name}</TableCell>
-                    <TableCell align="right" className={classes.actions}>
-                      <IconButton disabled>
-                        <LockIcon color={blocked ? colorActive : colorInactive} />
-                      </IconButton>
-                      <IconButton disabled>
-                        <PublicIcon color={published ? colorActive : colorInactive} />
-                      </IconButton>
-                      <Link
-                        href={`/market/sight-events/edit?itemId=${itemId}&sightId=${sightId}&partnerId=${partnerId || ''}`}
-                      >
-                        <IconButton component="a" title="Otwórz">
-                          <OpenInNewIcon color="action" />
+            <CatalogProviders kind="offers" items={items || []}>
+              <Table aria-labelledby="items-list">
+                <SortableTableHead columns={tableColumns} orderBy="name" onRequestSort={() => {}} />
+                <TableBody>
+                  {items.map(({
+                    blocked, id: itemId, name, published,
+                  }) => (
+                    <TableRow key={itemId} hover>
+                      <TableCell className={classes.orderNumber}>{itemId}</TableCell>
+                      <TableCell>
+                        {name}
+                        <CatalogProviderLabels id={itemId} />
+                      </TableCell>
+                      <TableCell align="right" className={classes.actions}>
+                        <IconButton disabled>
+                          <LockIcon color={blocked ? colorActive : colorInactive} />
                         </IconButton>
-                      </Link>
-                      <IconButton
-                        onClick={() => this.handleDialogOpen({ id: itemId, name })}
-                        title="Usuń"
-                      >
-                        <DeleteIcon color="action" />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                        <IconButton disabled>
+                          <PublicIcon color={published ? colorActive : colorInactive} />
+                        </IconButton>
+                        <Link
+                          href={`/market/sight-events/edit?itemId=${itemId}&sightId=${sightId}&partnerId=${partnerId || ''}`}
+                        >
+                          <IconButton component="a" title="Otwórz">
+                            <OpenInNewIcon color="action" />
+                          </IconButton>
+                        </Link>
+                        <IconButton
+                          onClick={() => this.handleDialogOpen({ id: itemId, name })}
+                          title="Usuń"
+                        >
+                          <DeleteIcon color="action" />
+                        </IconButton>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CatalogProviders>
           )
         }
         <Dialog

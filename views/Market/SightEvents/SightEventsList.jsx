@@ -1,3 +1,4 @@
+import { CatalogProviders, CatalogProviderLabels } from 'components/CatalogProviders';
 import React from 'react';
 import PropTypes from 'prop-types';
 import { compose } from 'redux';
@@ -667,44 +668,49 @@ class SightEventsList extends React.Component {
                    <Typography variant="subtitle1">Brak wyników dla wybranych filtrów.</Typography>
                  </Grid>
                ) : (
-                 <Table aria-labelledby="items-list">
-                   <SortableTableHead
-                     selection={bulk.header}
-                     columns={tableColumns}
-                     order={order}
-                     orderBy={orderBy}
-                     onRequestSort={this.handleRequestSort}
-                   />
-                  <TableBody>
-                    {sortedList.map(({
-                      blocked, id: itemId, location, name, partnerName, published,
-                    }) => (
-                      <TableRow key={itemId} hover>
-                        {bulk.checkbox({ id: itemId, name })}
-                        <TableCell className={classes.orderNunber}>{itemId}</TableCell>
-                        <TableCell>{name}</TableCell>
-                        <TableCell>{location && location.city}</TableCell>
-                        <TableCell>{partnerName}</TableCell>
-                        <TableCell align="right" className={classes.actions}>
-                          <IconButton disabled>
-                            <LockIcon color={blocked ? colorActive : colorInactive} />
-                          </IconButton>
-                          <IconButton disabled>
-                            <PublicIcon color={published ? colorActive : colorInactive} />
-                          </IconButton>
-                          <IconButton
-                            aria-owns={menuAnchor ? 'item-menu' : undefined}
-                            aria-haspopup="true"
-                            onClick={event => this.handleMenuOpen(event, itemId)}
-                          >
-                            <MoreVertIcon />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
+                 <CatalogProviders kind="offers" items={items || []}>
+                   <Table aria-labelledby="items-list">
+                     <SortableTableHead
+                       selection={bulk.header}
+                       columns={tableColumns}
+                       order={order}
+                       orderBy={orderBy}
+                       onRequestSort={this.handleRequestSort}
+                     />
+                     <TableBody>
+                       {sortedList.map(({
+                         blocked, id: itemId, location, name, partnerName, published,
+                       }) => (
+                         <TableRow key={itemId} hover>
+                           {bulk.checkbox({ id: itemId, name })}
+                           <TableCell className={classes.orderNunber}>{itemId}</TableCell>
+                           <TableCell>
+                             {name}
+                             <CatalogProviderLabels id={itemId} />
+                           </TableCell>
+                           <TableCell>{location && location.city}</TableCell>
+                           <TableCell>{partnerName}</TableCell>
+                           <TableCell align="right" className={classes.actions}>
+                             <IconButton disabled>
+                               <LockIcon color={blocked ? colorActive : colorInactive} />
+                             </IconButton>
+                             <IconButton disabled>
+                               <PublicIcon color={published ? colorActive : colorInactive} />
+                             </IconButton>
+                             <IconButton
+                               aria-owns={menuAnchor ? 'item-menu' : undefined}
+                               aria-haspopup="true"
+                               onClick={event => this.handleMenuOpen(event, itemId)}
+                             >
+                               <MoreVertIcon />
+                             </IconButton>
+                           </TableCell>
+                         </TableRow>
+                       ))}
+                     </TableBody>
 
-                 </Table>
+                   </Table>
+                 </CatalogProviders>
                )}
 
                {/* Menu, Dialog, Snackbar – tak jak były, bez zmian */}

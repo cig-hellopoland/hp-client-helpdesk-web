@@ -67,3 +67,22 @@ W kroku zapisu pokazujemy, czy wariant trafi do istniejącej oferty HP, czy pows
 Wdrożenie tej zmiany: **tylko Helpdesk 1.6.10**, na dotychczasowym backendzie Biledo z endpointami sprawdzania konfliktów. Bez nowej migracji bazy ani zmian WP. Weryfikacja lokalna: 26 testów Biledo oraz ESLint zmienionych plików. Testy obejmują zapisane i podobne rekordy, zablokowane powiązanie, ponowny import oraz trzy wyniki zapisu oferty/wariantu; nie zastępują odbioru na TST.
 
 Sprawdzono też rzeczywiste komponenty w lokalnej przeglądarce Chromium na danych zastępczych: cały proces, zachowanie ceny przy powrocie, oddzielne zakładki i ekran 390 × 844 bez poziomego przewijania. Podglądy zapisano w nadrzędnym `output/biledo-ux/`; nie są to zrzuty z TST ani potwierdzenie działania API na serwerze.
+
+
+## Zwykłe listy i szczegóły — Helpdesk 1.6.11
+
+Oznaczenia są dostępne także poza zakładką integracji:
+
+- na liście partnerów i w edycji partnera;
+- na liście obiektów (również w partnerze) i w edycji obiektu;
+- na liście ofert, liście ofert w obiekcie i w edycji oferty.
+
+Pod nazwą w tabeli pokazujemy **Powiązania** dla partnera/obiektu lub **Dostawca biletów** dla oferty. W szczegółach ta sama informacja jest w wyróżnionej sekcji „Systemy biletowe” nad zakładkami. Powiązania obejmują systemy przypisane bezpośrednio lub przez oferty; istniejący rekord HP może mieć jednocześnie HelloTicket, Biledo i kolejnego dostawcę. Obiekt nie przejmuje automatycznie wszystkich powiązań partnera. Dla oferty pokazujemy jej dostawcę, bez zastępowania go powiązaniem partnera/obiektu.
+
+Nazwy dostawców pochodzą z backendowego słownika, bez listy dwóch dostawców w kodzie UI. Pokazujemy środowiska, np. „Biledo (sandbox)” i „Nowy system (produkcja)”. Brak powiązań oznaczamy jako „HP · brak powiązań biletowych” tylko po otrzymaniu poprawnej odpowiedzi dla konkretnego rekordu. Dla oferty bez dostawcy pokazujemy „nie przypisano”. Błąd, brak uprawnienia, brak rekordu lub brak danych nie oznaczają HP/HT — pokazujemy „nie ustalono”, a po błędzie całego odczytu również przycisk ponowienia. Nowy, niezapisany formularz nie odpytuje API.
+
+Odczyt jest zbiorczy, po maksymalnie 200 unikalnych ID w partii; nie ma żądania na każdy wiersz. Spóźnione odpowiedzi z innego rekordu/rodzaju są ignorowane. Oznaczenia nie są polami formularza i nie są wysyłane przy zapisie danych partnera, obiektu czy oferty.
+
+Wdrożenie: najpierw **backend 2.0.20.30**, następnie **Helpdesk 1.6.11**. Ta poprawka nie wymaga nowej migracji bazy ani WP. Wersja zawiera również poprzednie zmiany ergonomii importu 1.6.9–1.6.10. Odbiór na TST: sprawdzić rekord HP bez powiązań, istniejący partner/obiekt powiązany z Biledo, ofertę HT, ofertę Biledo, konto o ograniczonym zakresie i błąd odczytu; samo wejście w ekran nie może tworzyć ani publikować rekordów.
+
+Weryfikacja lokalna: 82 testy interfejsu (16 zestawów) przeszły. Nowe komponenty i testy przeszły ESLint; w siedmiu istniejących widokach nie przybyło błędów względem HEAD (pozostają wcześniejsze uwagi formatowania). Zawijanie oznaczeń sprawdzono w Chromium przy szerokości 1440 i 390 px na rzeczywistych współdzielonych komponentach z danymi zastępczymi. Podgląd w nadrzędnym `output/catalog-providers/` jest demonstracją oznaczeń, nie pełnych stron ani wdrożenia TST.

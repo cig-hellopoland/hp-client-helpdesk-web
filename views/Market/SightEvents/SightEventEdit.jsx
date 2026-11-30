@@ -38,7 +38,7 @@ import CategoriesForm from 'components/CategoriesForm';
 import TagsForm from 'components/TagsForm';
 import SightEventForm from './components/SightEventForm';
 import SightEventMultimediaForm from './components/SightEventMultimediaForm';
-import TicketPoolDefinitionsList from './components/TicketPoolDefinitionsList';
+import OfferTicketPools from './components/OfferTicketPools';
 
 const ITEM_DATA_TYPES = {
   CATEGORY: 'CATEGORY',
@@ -685,7 +685,7 @@ export class SightEventEdit extends React.Component {
             {itemId && <Tab label="Kategorie" />}
             {itemId && <Tab label="Tagi" />}
             {itemId && <Tab label="Multimedia" />}
-            {itemId && <Tab label="Pule produktów" />}
+            {itemId && <Tab label="Terminy i bilety" />}
             {itemId && <Tab label="Komentarze" disabled />}
           </Tabs>
           {selectedTab === 0
@@ -837,7 +837,7 @@ export class SightEventEdit extends React.Component {
           }
           {selectedTab === 4
             && (
-              <TicketPoolDefinitionsList
+              <OfferTicketPools
                 data={item.ticketPoolDefinitions}
                 partnerId={partnerId}
                 sightEventId={itemId}

@@ -5,6 +5,7 @@ import Button from '@material-ui/core/Button';
 import Typography from '@material-ui/core/Typography';
 
 const CatalogContext = React.createContext(null);
+export const CatalogProviderRecord = CatalogContext.Consumer;
 const validId = id => /^[1-9]\d*$/.test(String(id)) && Number.isSafeInteger(Number(id));
 const identity = items => [...new Set(items.map(item => String(item.id)).filter(validId))].sort().join(',');
 

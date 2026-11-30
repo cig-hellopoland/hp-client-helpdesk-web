@@ -12,6 +12,11 @@
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.
 
+## 1.6.14 — 2026-11-30
+
+* Rename the offer tab to “Terminy i bilety” and open the HelloTicket pool editor only after confirming the offer's supplier. External providers receive import guidance; Biledo has a link to its integration. Missing or failed metadata never enables the HT form.
+* Requires backend 2.0.20.34 for server-side rejection of external offers in HT pool creation and explicit permissions on inherited service methods used by the availability timer.
+
 ## 1.6.13 — 2026-11-30
 
 * Show available supplier address/description and explain missing Biledo data in venue matching, including already linked venues; explain event description import in the draft step. Existing HP content remains preserved.

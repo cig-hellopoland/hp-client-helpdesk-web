@@ -1,4 +1,6 @@
 import React from 'react';
+import { Provider } from 'react-redux';
+import { createStore } from 'redux';
 import { render, fireEvent, wait } from 'react-testing-library';
 import { SightEventEdit } from './SightEventEdit';
 
@@ -42,6 +44,14 @@ const categories = [
 ];
 
 function setup(overrides = {}) {
+  const store = createStore(() => ({}));
+  store.logicMiddleware = {
+    httpClient: {
+      get: jest.fn().mockResolvedValue({
+        data: [{ id: 7, providers: [{ code: 'HELLOTICKET', name: 'HelloTicket' }] }],
+      }),
+    },
+  };
   const actions = {};
   [
     'changeDefaultTranslation', 'clearError', 'clearItem', 'createTicketPoolDefinition',
@@ -50,16 +60,18 @@ function setup(overrides = {}) {
     'updateItemTag', 'updateTicketPoolDefinition',
   ].forEach((name) => { actions[name] = jest.fn(); });
   return render(
-    <SightEventEdit
-      {...actions}
-      classes={{}}
-      categoriesList={categories}
-      tagsList={tags}
-      profile={{ roles: ['ADMIN'] }}
-      router={{ push: jest.fn() }}
-      sightId={349}
-      {...overrides}
-    />,
+    <Provider store={store}>
+      <SightEventEdit
+        {...actions}
+        classes={{}}
+        categoriesList={categories}
+        tagsList={tags}
+        profile={{ roles: ['ADMIN'] }}
+        router={{ push: jest.fn() }}
+        sightId={349}
+        {...overrides}
+      />
+    </Provider>,
   );
 }
 
@@ -96,9 +108,10 @@ it.each([
   ['ROOT', true], ['ADMIN', true], ['SALESMAN', true],
   ['HELPDESK_PARTNER_MANAGER', true], ['HELPDESK_CONTENT_MANAGER', true],
   ['HELPDESK_SUPPORT', false],
-])('matches ticket pool API permissions for %s', (role, allowed) => {
+])('matches ticket pool API permissions for %s', async (role, allowed) => {
   const view = setup({ itemId: 7, item: { id: 7, partnerId: 12 }, profile: { roles: [role] } });
-  fireEvent.click(view.getByText('Pule produktów'));
+  fireEvent.click(view.getByText('Terminy i bilety'));
+  await wait(() => expect(view.queryByText('Sprawdzam dostawcę biletów…')).toBeNull());
   expect(Boolean(view.queryByText('Dodaj pulę'))).toBe(allowed);
 });
 

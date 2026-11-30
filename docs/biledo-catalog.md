@@ -108,3 +108,11 @@ Dla obu obiektów Muzeum w sandboxie odczyt 30.11.2026 zwrócił pustą miejscow
 Wdrożenie: backend 2.0.20.33 → Helpdesk 1.6.13. Backend dodatkowo poprawia publiczne filtrowanie ofert zewnętrznych, które wcześniej mogły być odrzucane za brak puli HT. Bez nowej migracji i zmiany WP. Szczegóły techniczne są w dokumentacji backendu `docs/2026-11-30-biledo-widocznosc-i-dane-katalogu.md`.
 
 Weryfikacja lokalna: 84 testy Helpdesku i ESLint zmienionych komponentów przeszły. Podgląd rzeczywistych komponentów z zastępczym API w Chromium potwierdził komunikaty dla już powiązanego obiektu i brak opisu oferty; przy 390 px nie było poziomego przepełnienia. Nie jest to weryfikacja wdrożonego TST.
+
+## Terminy i bilety zamiast pul HT dla dostawców zewnętrznych — 1.6.14
+
+W zwykłej edycji oferty zakładka „Terminy i bilety” odczytuje dostawcę z metadanych oferty. Formularz tworzenia/edycji pul HT jest pokazywany tylko dla potwierdzonego `HELLOTICKET`; Biledo i następni dostawcy otrzymują informację o imporcie terminów i wariantów. Dla Biledo jest odnośnik do Integracji i ID bieżącej oferty HP. Operator nadal ręcznie wybiera wariant, ustawia cenę detaliczną, włącza go i zatwierdza publikację.
+
+Ładowanie, błąd, brak dostawcy lub przejście na inną ofertę nie otwiera formularza HT. Retry i komunikat pochodzą z istniejącego komponentu metadanych. Zachowano role edycji HT. Lokalnie przeszło 27 testów tej ścieżki i oznaczeń dostawców oraz ESLint.
+
+Wdrożenie: backend 2.0.20.34 → Helpdesk 1.6.14, bez migracji i WP. Backend lokalnie blokuje tworzenie pul HT dla zewnętrznych ofert i poprawia uprawnienia odziedziczonych metod zadania dostępności HT. Odbiór TST pozostaje do wykonania po wdrożeniu przez użytkownika.

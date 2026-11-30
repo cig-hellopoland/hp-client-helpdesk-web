@@ -5,19 +5,27 @@ import Button from '@material-ui/core/Button';
 import Paper from '@material-ui/core/Paper';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
+import Tabs from '@material-ui/core/Tabs';
+import Tab from '@material-ui/core/Tab';
 import BiledoRecordMatches from './BiledoRecordMatches';
 
 class BiledoLinkForm extends React.Component {
   static contextType = ReactReduxContext;
 
   state = {
-    hpId: '', email: '', busy: false, error: null, linked: null, reviewToken: null,
+    hpId: '', email: '', busy: false, error: null, linked: null, reviewToken: null, mode: 'existing',
   };
 
   active = false;
 
   componentDidMount() {
     this.active = true;
+  }
+
+  componentDidUpdate(previousProps, previousState) {
+    const { onBusyChange } = this.props;
+    const { busy } = this.state;
+    if (previousState.busy !== busy) onBusyChange(busy);
   }
 
   componentWillUnmount() {
@@ -27,11 +35,13 @@ class BiledoLinkForm extends React.Component {
   submit = async (event) => {
     event.preventDefault();
     const {
-      hpId, email, busy, reviewToken,
+      hpId, email, busy, reviewToken, mode,
     } = this.state;
     const { path, partner, onLinked } = this.props;
     const { store } = this.context;
-    if (busy || (!hpId && !reviewToken)) return;
+    if (hpId && (!/^[1-9]\d*$/.test(hpId) || !Number.isSafeInteger(Number(hpId)))) return;
+    if (busy || (mode === 'existing' && !hpId) || (!hpId && !reviewToken)
+        || (mode === 'create' && partner && !email.trim())) return;
     this.setState({ busy: true, error: null });
     try {
       const { data } = await store.logicMiddleware.httpClient.post(path, {
@@ -61,15 +71,45 @@ class BiledoLinkForm extends React.Component {
       name, partner, canCreate, path, onLinked,
     } = this.props;
     const {
-      hpId, email, busy, error, linked, reviewToken,
+      hpId, email, busy, error, linked, reviewToken, mode,
     } = this.state;
     const existing = /^[1-9]\d*$/.test(hpId) && Number.isSafeInteger(Number(hpId));
     const canSubmit = hpId ? existing
       : canCreate && reviewToken && (!partner || email.trim().length > 0);
     const createLabel = partner ? 'Utwórz partnera HP' : 'Utwórz obiekt HP';
+    if (linked) {
+      return (
+        <Paper style={{
+          padding: 20, marginBottom: 16, border: '1px solid #a5d6c8', background: '#edf7f3', boxShadow: 'none',
+        }}
+        >
+          <Typography variant="h6">{partner ? 'Partner powiązany' : 'Obiekt powiązany'}</Typography>
+          <Typography role="status">{`Powiązano z HP ${linked.id} · ${linked.name}`}</Typography>
+          <Typography style={{ marginTop: 8 }}>Możesz przejść do następnego kroku.</Typography>
+        </Paper>
+      );
+    }
     return (
-      <Paper style={{ padding: 16, marginBottom: 16 }}>
-        <Typography variant="subtitle1">{name}</Typography>
+      <Paper style={{
+        padding: 20, marginBottom: 16, boxShadow: 'none', border: '1px solid #dce4e4',
+      }}
+      >
+        <Typography variant="h6">{partner ? 'Partner w HelloPoland' : 'Obiekt w HelloPoland'}</Typography>
+        <Typography color="textSecondary" gutterBottom>{name}</Typography>
+        <Tabs
+          value={mode}
+          indicatorColor="primary"
+          textColor="primary"
+          variant="fullWidth"
+          onChange={(change, value) => this.setState({
+            mode: value, ...(value === 'create' ? { hpId: '' } : {}),
+          })}
+        >
+          <Tab value="existing" label="Istniejący rekord" disabled={busy} />
+          {canCreate && (
+            <Tab value="create" label={partner ? 'Dodaj nowego partnera' : 'Dodaj nowy obiekt'} disabled={busy} />
+          )}
+        </Tabs>
         {!linked && (
           <BiledoRecordMatches
             path={`${path.replace(/\/link$/, '/matches')}?email=${encodeURIComponent(email.trim())}`}
@@ -77,10 +117,12 @@ class BiledoLinkForm extends React.Component {
             searchLabel={partner ? 'Szukaj w HP: nazwa, e-mail lub NIP' : 'Szukaj w HP: nazwa, miasto lub ulica'}
             disabled={busy}
             selectedId={hpId}
+            allowCreate={mode === 'create'}
             onReview={token => this.setState({ reviewToken: token })}
             onSelect={(candidate, mapped) => {
               this.setState({
                 hpId: candidate ? String(candidate.id) : '',
+                mode: candidate ? 'existing' : 'create',
                 ...(mapped ? { linked: candidate } : {}),
               });
               if (mapped) onLinked(candidate);
@@ -88,15 +130,20 @@ class BiledoLinkForm extends React.Component {
           />
         )}
         <form onSubmit={this.submit}>
-          <TextField
-            fullWidth
-            id={partner ? 'biledo-partner-id' : 'biledo-venue-id'}
-            label={partner ? 'ID istniejącego partnera HP' : 'ID istniejącego obiektu HP'}
-            value={hpId}
-            disabled={busy || !!linked}
-            onChange={event => this.setState({ hpId: event.target.value.trim() })}
-          />
-          {partner && !hpId && (
+          {mode === 'existing' && (
+            <details style={{ margin: '12px 0' }}>
+              <summary style={{ cursor: 'pointer' }}>Znam ID rekordu HP — wpisz ręcznie</summary>
+              <TextField
+                fullWidth
+                id={partner ? 'biledo-partner-id' : 'biledo-venue-id'}
+                label={partner ? 'ID istniejącego partnera HP' : 'ID istniejącego obiektu HP'}
+                value={hpId}
+                disabled={busy || !!linked}
+                onChange={event => this.setState({ hpId: event.target.value.trim() })}
+              />
+            </details>
+          )}
+          {partner && mode === 'create' && !hpId && (
             <TextField
               fullWidth
               id="biledo-partner-email"
@@ -108,8 +155,9 @@ class BiledoLinkForm extends React.Component {
               onChange={event => this.setState({ email: event.target.value })}
             />
           )}
-          <Button type="submit" color="primary" disabled={busy || !canSubmit}>
-            {hpId ? 'Powiąż istniejący rekord' : createLabel}
+          {mode === 'create' && <Typography color="textSecondary" style={{ marginBottom: 12 }}>Nowy rekord powstanie dopiero po użyciu przycisku poniżej.</Typography>}
+          <Button type="submit" color="primary" variant="contained" disabled={busy || !canSubmit || (mode === 'existing' && !hpId)}>
+            {mode === 'existing' ? 'Powiąż istniejący rekord' : createLabel}
           </Button>
         </form>
         {error && <Typography role="alert" color="error">{error}</Typography>}
@@ -125,7 +173,10 @@ BiledoLinkForm.propTypes = {
   partner: PropTypes.bool,
   canCreate: PropTypes.bool,
   onLinked: PropTypes.func,
+  onBusyChange: PropTypes.func,
 };
 
-BiledoLinkForm.defaultProps = { partner: false, canCreate: true, onLinked: () => {} };
+BiledoLinkForm.defaultProps = {
+  partner: false, canCreate: true, onLinked: () => {}, onBusyChange: () => {},
+};
 export default BiledoLinkForm;

@@ -6,58 +6,85 @@ import BiledoCatalogView from './BiledoCatalogView';
 
 jest.mock('components/Layout', () => ({ children }) => children);
 jest.mock('services/auth/withAuth', () => () => View => View);
-jest.mock('redux/profile', () => ({
-  selectors: { getProfile: state => state.profile },
-}));
+jest.mock('redux/profile', () => ({ selectors: { getProfile: state => state.profile } }));
 
 const api = '/integrations/biledo';
-function openView(roles, get, post) {
+function openView(roles, get, post, put = jest.fn()) {
   const store = createStore(() => ({ profile: { roles } }));
-  store.logicMiddleware = { httpClient: { get, post } };
+  store.logicMiddleware = { httpClient: { get, post, put } };
   return render(<Provider store={store}><BiledoCatalogView /></Provider>);
 }
-
-test('selects a Biledo variant and saves a draft with a confirmed HP object and retail price', async () => {
+function fixture(terms) {
   const paths = {
-    [`${api}/partners?page=1`]: [{ uuid: 'p1', name: 'Muzeum' }],
+    [`${api}/partners?page=1`]: [{ uuid: 'p1', name: 'Muzeum' }, { uuid: 'p2', name: 'Teatr' }],
     [`${api}/partners/p1/venues?page=1`]: [{ uuid: 'v1', name: 'Sala A' }],
-    [`${api}/partners/p1/events?page=1`]: [{ uuid: 'e1', name: 'Wystawa' }],
-    [`${api}/partners/p1/events/e1/terms?page=1`]: [{
-      uuid: 't1', start: '2026-11-17T09:00:00+01:00',
+    [`${api}/partners/p1/events?page=1`]: [{ uuid: 'e1', name: 'Wystawa' }, { uuid: 'empty', name: 'Bez terminów' }],
+    [`${api}/partners/p1/events/e1/terms?page=1`]: terms || [{
+      uuid: 't1', start: '2030-11-17T09:00:00+01:00', venue_uuid: 'v1', available: true,
     }],
+    [`${api}/partners/p1/events/empty/terms?page=1`]: [],
     [`${api}/terms/t1/prices`]: [{ uuid: 'c1', name: 'Bilet normalny', price: 45 }],
   };
   const get = jest.fn((path) => {
     if (path.includes('/matches')) {
-      return Promise.resolve({ data: { candidates: [], reviewToken: 'reviewed' } });
+      const candidates = path.includes('/venues/')
+        ? [{ id: 22, name: 'Obiekt HP', selectable: true }]
+        : [{ id: 10, name: 'Partner HP', selectable: true }];
+      return Promise.resolve({
+        data: {
+          candidates: path.includes('/offers/') ? [] : candidates, reviewToken: 'reviewed',
+        },
+      });
     }
-    return Promise.resolve({
-      data: path === '/sights/22'
-        ? { id: 22, name: 'Obiekt HP' } : { items: paths[path] },
-    });
+    return Promise.resolve({ data: { items: paths[path] || [] } });
   });
-  const post = jest.fn(() => Promise.resolve({
-    data: { offerId: 50, ticketRef: 'ticket-ref', createdVariant: true },
+  const post = jest.fn(path => Promise.resolve({
+    data: path.endsWith('/drafts')
+      ? { offerId: 50, ticketRef: 'ticket-ref', createdVariant: true }
+      : { id: path.includes('/venues/') ? 22 : 10, name: path.includes('/venues/') ? 'Obiekt HP' : 'Partner HP' },
   }));
-  const view = openView(['ADMIN'], get, post);
-
+  const put = jest.fn(() => Promise.resolve({ data: {} }));
+  return {
+    view: openView(['ADMIN'], get, post, put), get, post, put,
+  };
+}
+async function linkPartner(view) {
   fireEvent.click(await waitForElement(() => view.getByText('Muzeum')));
-  await waitForElement(() => view.getByText('Sala A'));
+  fireEvent.click(await waitForElement(() => view.getByText('Podepnij istniejący HP 10')));
+  fireEvent.submit(view.getByText('Powiąż istniejący rekord').closest('form'));
+  await waitForElement(() => view.getByText('Partner powiązany'));
+}
+async function reachOffers(view) {
+  await linkPartner(view);
+  fireEvent.click(view.getByText('Dalej: obiekt'));
+  fireEvent.click(await waitForElement(() => view.getByText('Sala A')));
+  fireEvent.click(await waitForElement(() => view.getByText('Podepnij istniejący HP 22')));
+  fireEvent.submit(view.getByText('Powiąż istniejący rekord').closest('form'));
+  await waitForElement(() => view.getByText('Obiekt powiązany'));
+  fireEvent.click(view.getByText('Dalej: oferta i termin'));
+}
+async function reachDraft(view) {
+  await reachOffers(view);
   fireEvent.click(await waitForElement(() => view.getByText('Wystawa')));
-  fireEvent.click(await waitForElement(() => view.getByText(/17\.11\.2026.*09:00/)));
-  await waitForElement(() => view.getByText('Bilet normalny'));
-  expect(view.getByText('Cena B2B: 45')).toBeTruthy();
+  fireEvent.click(await waitForElement(() => view.getByText(/17\.11\.2030.*09:00/)));
+  fireEvent.click(await waitForElement(() => view.getByText('Bilet normalny')));
+  fireEvent.click(view.getByText('Dalej: zapis i publikacja'));
+  await waitForElement(() => view.getByText('Nie znaleziono podobnych rekordów w HP.'));
+}
+
+test('guides partner and venue linking before an explicit draft save without auto publication', async () => {
+  const {
+    view, get, post, put,
+  } = fixture();
+  await reachDraft(view);
   expect(get).toHaveBeenCalledWith(`${api}/terms/t1/prices`);
-  fireEvent.click(view.getByText('Bilet normalny'));
-  fireEvent.change(view.getByLabelText('ID obiektu HP'), { target: { value: '22' } });
-  fireEvent.click(view.getByText('Sprawdź obiekt'));
-  await waitForElement(() => view.getByText('Obiekt HP'));
-  await waitForElement(() => view.getAllByText('Nie znaleziono podobnych rekordów w HP.')[1]);
+  expect(view.getByText('Obiekt HP: Obiekt HP')).toBeTruthy();
+  expect(view.queryByLabelText('ID obiektu HP')).toBeNull();
+  expect(post).toHaveBeenCalledTimes(2);
   fireEvent.change(view.getByLabelText('Cena detaliczna w PLN'), { target: { value: '49,90' } });
-  const submit = view.getByText('Zapisz wariant').closest('button');
-  expect(submit.disabled).toBe(false);
-  fireEvent.submit(submit.form);
-  expect(post).toHaveBeenCalledWith(`${api}/drafts`, {
+  fireEvent.submit(view.getByText('Zapisz wariant').closest('form'));
+  await waitForElement(() => view.getByText(/Zapisano wariant w ofercie HP/));
+  expect(post).toHaveBeenLastCalledWith(`${api}/drafts`, {
     sightId: 22,
     partner: 'p1',
     event: 'e1',
@@ -67,13 +94,73 @@ test('selects a Biledo variant and saves a draft with a confirmed HP object and 
     retailPriceMinor: 4990,
     reviewToken: 'reviewed',
   });
-  const status = await waitForElement(() => view.getByRole('status'));
-  expect(status.textContent).toContain('50');
+  expect(put).not.toHaveBeenCalled();
+  expect(view.getByLabelText('Wariant włączony').checked).toBe(false);
+});
+
+test('does not request venue matches or allow the next step before the partner is linked', async () => {
+  const { view, get, post } = fixture();
+  fireEvent.click(await waitForElement(() => view.getByText('Muzeum')));
+  await waitForElement(() => view.getByText('Podepnij istniejący HP 10'));
+  expect(view.getByText('Dalej: obiekt').closest('button').disabled).toBe(true);
+  expect(get.mock.calls.some(([path]) => path.includes('/venues'))).toBe(false);
+  expect(post).not.toHaveBeenCalled();
+  expect(view.queryByLabelText('Numer referencyjny HP')).toBeNull();
+});
+
+test('preserves the draft across navigation and separates orders from catalog import', async () => {
+  const { view, post } = fixture();
+  await reachDraft(view);
+  fireEvent.change(view.getByLabelText('Cena detaliczna w PLN'), { target: { value: '49,90' } });
+  fireEvent.click(view.getByText('Zamówienia i zwroty'));
+  expect(view.getByLabelText('Numer referencyjny HP')).toBeTruthy();
+  fireEvent.click(view.getByText('Import ofert'));
+  fireEvent.click(view.getByText('Wstecz'));
+  fireEvent.click(view.getByText('Dalej: zapis i publikacja'));
+  expect(view.getByLabelText('Cena detaliczna w PLN').value).toBe('49,90');
+  expect(post).toHaveBeenCalledTimes(2);
+});
+
+test('explains empty terms and lets the operator select another event', async () => {
+  const { view, post } = fixture();
+  await reachOffers(view);
+  fireEvent.click(await waitForElement(() => view.getByText('Bez terminów')));
+  await waitForElement(() => view.getByText(/Biledo nie udostępnia terminów tego wydarzenia/));
+  expect(view.getByText('Dalej: zapis i publikacja').closest('button').disabled).toBe(true);
+  fireEvent.click(view.getByText('Zmień wydarzenie'));
+  fireEvent.click(view.getByText('Wystawa'));
+  await waitForElement(() => view.getByText(/17\.11\.2030.*09:00/));
+  expect(post).toHaveBeenCalledTimes(2);
+});
+
+test('disables past terms and terms belonging to a different venue', async () => {
+  const { view } = fixture([
+    { uuid: 'past', start: '2020-01-01T09:00:00+01:00', venue_uuid: 'v1' },
+    { uuid: 'other', start: '2030-01-01T09:00:00+01:00', venue_uuid: 'v2' },
+  ]);
+  await reachOffers(view);
+  fireEvent.click(await waitForElement(() => view.getByText('Wystawa')));
+  const old = await waitForElement(() => view.getByText(/01\.01\.2020.*09:00/));
+  expect(old.closest('button').disabled).toBe(true);
+  expect(view.getByText(/01\.01\.2030.*09:00/).closest('button').disabled).toBe(true);
+  expect(view.getByText('Ten termin już minął.')).toBeTruthy();
+});
+
+test('changing the source partner clears downstream choices and prevents a stale draft import', async () => {
+  const { view, post } = fixture();
+  await reachDraft(view);
+  fireEvent.change(view.getByLabelText('Cena detaliczna w PLN'), { target: { value: '49' } });
+  const partnerStep = view.getAllByText('Partner').find(node => node.closest('button'));
+  fireEvent.click(partnerStep);
+  fireEvent.click(view.getByText('Teatr'));
+  await waitForElement(() => view.getByText('Podepnij istniejący HP 10'));
+  expect(view.getByText('Dalej: obiekt').closest('button').disabled).toBe(true);
+  expect(view.queryByLabelText('Cena detaliczna w PLN')).toBeNull();
+  expect(post).toHaveBeenCalledTimes(2);
 });
 
 test('shows the provider error and retries the same catalog call', async () => {
-  const get = jest.fn()
-    .mockRejectedValueOnce({ response: { data: { message: 'Sandbox niedostępny' } } })
+  const get = jest.fn().mockRejectedValueOnce({ response: { data: { message: 'Sandbox niedostępny' } } })
     .mockResolvedValueOnce({ data: { items: [{ uuid: 'p1', name: 'Muzeum' }] } });
   const view = openView(['ROOT'], get);
   await waitForElement(() => view.getByText('Sandbox niedostępny'));

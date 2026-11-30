@@ -51,13 +51,19 @@ class CatalogList extends React.Component {
 
   render() {
     const {
-      title, selected, onSelect, primary, secondary, paged,
+      title, selected, onSelect, primary, secondary, paged, disabled, unavailable, emptyText,
     } = this.props;
     const {
       data, error, loading, page,
     } = this.state;
     return (
-      <Paper component="section" style={{ padding: 16, marginBottom: 16 }}>
+      <Paper
+        component="section"
+        aria-label={title}
+        style={{
+          padding: 16, marginBottom: 16, boxShadow: 'none', border: '1px solid #dce4e4',
+        }}
+      >
         <Typography variant="h6" component="h2" gutterBottom>{title}</Typography>
         {loading && <LinearProgress aria-label={`Pobieranie: ${title}`} />}
         {error && (
@@ -66,9 +72,9 @@ class CatalogList extends React.Component {
           <Button onClick={() => this.load(page)}>Spróbuj ponownie</Button>
         </div>
         )}
-        {data && data.items.length === 0 && <Typography>Brak pozycji.</Typography>}
+        {data && data.items.length === 0 && <Typography color="textSecondary">{emptyText}</Typography>}
         {data && data.items.length > 0 && (
-        <List disablePadding>
+        <List disablePadding style={{ maxHeight: 420, overflowY: 'auto' }}>
           {data.items.map(item => (
             onSelect ? (
               <ListItem
@@ -78,9 +84,19 @@ class CatalogList extends React.Component {
                 type="button"
                 selected={selected === item.uuid}
                 aria-pressed={selected === item.uuid}
+                disabled={disabled || !!unavailable(item)}
+                style={{
+                  width: '100%',
+                  textAlign: 'left',
+                  borderRadius: 4,
+                  marginBottom: 4,
+                  border: selected === item.uuid ? '2px solid #008577' : '2px solid transparent',
+                  background: selected === item.uuid ? '#e3f2ef' : undefined,
+                }}
                 onClick={() => onSelect(item)}
               >
                 <ListItemText primary={primary(item)} secondary={secondary(item)} />
+                {selected === item.uuid && <Typography color="primary" variant="caption">Wybrano</Typography>}
               </ListItem>
             ) : (
               <ListItem key={item.uuid}>
@@ -93,13 +109,19 @@ class CatalogList extends React.Component {
         {paged && (page > 1 || (data && data.hasMore)) && (
         <Grid container alignItems="center" spacing={8} style={{ marginTop: 8 }}>
           <Grid item>
-            <Button disabled={page === 1 || loading} onClick={() => this.load(page - 1)}>
+            <Button
+              disabled={disabled || page === 1 || loading}
+              onClick={() => this.load(page - 1)}
+            >
               Poprzednia
             </Button>
           </Grid>
           <Grid item><Typography>{`Strona ${page}`}</Typography></Grid>
           <Grid item>
-            <Button disabled={!data || !data.hasMore} onClick={() => this.load(page + 1)}>
+            <Button
+              disabled={disabled || loading || !data || !data.hasMore}
+              onClick={() => this.load(page + 1)}
+            >
               Następna
             </Button>
           </Grid>
@@ -118,6 +140,9 @@ CatalogList.propTypes = {
   primary: PropTypes.func,
   secondary: PropTypes.func,
   paged: PropTypes.bool,
+  disabled: PropTypes.bool,
+  unavailable: PropTypes.func,
+  emptyText: PropTypes.string,
 };
 
 CatalogList.defaultProps = {
@@ -126,6 +151,9 @@ CatalogList.defaultProps = {
   primary: item => item.name || item.uuid,
   secondary: () => null,
   paged: true,
+  disabled: false,
+  unavailable: () => null,
+  emptyText: 'Brak pozycji.',
 };
 
 export default CatalogList;

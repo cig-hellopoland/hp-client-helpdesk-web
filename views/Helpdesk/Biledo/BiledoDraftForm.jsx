@@ -45,11 +45,19 @@ class BiledoDraftForm extends React.Component {
       variants: [],
       placeChoice: '0',
       reviewToken: null,
+      published: null,
     };
   }
 
   componentDidMount() {
     this.mounted = true;
+  }
+
+  componentDidUpdate(previousProps, previousState) {
+    const { onBusyChange, onSaved } = this.props;
+    const { busy, result } = this.state;
+    if (previousState.busy !== busy) onBusyChange(busy);
+    if (!previousState.result && result) onSaved(result);
   }
 
   componentWillUnmount() {
@@ -147,7 +155,7 @@ class BiledoDraftForm extends React.Component {
       );
       if (this.mounted) {
         const saved = published ? 'Opublikowano ofertę w HP.' : 'Wycofano publikację oferty.';
-        this.setState({ busy: false, saved });
+        this.setState({ busy: false, saved, published });
       }
     } catch (error) {
       if (this.mounted) {
@@ -200,11 +208,11 @@ class BiledoDraftForm extends React.Component {
 
   render() {
     const {
-      variant, partner, event: sourceEvent, term,
+      variant, partner, event: sourceEvent, term, linkedSight,
     } = this.props;
     const {
       sightId, sight, offerId, name, price, busy, error, result,
-      enabled, saved, variants, placeChoice, reviewToken,
+      enabled, saved, variants, placeChoice, reviewToken, published,
     } = this.state;
     const validSightId = /^[1-9]\d*$/.test(sightId) && Number.isSafeInteger(Number(sightId));
     const validOfferId = /^[1-9]\d*$/.test(offerId) && Number.isSafeInteger(Number(offerId));
@@ -218,8 +226,13 @@ class BiledoDraftForm extends React.Component {
       ...(term.venue_uuid ? { venue: term.venue_uuid } : {}),
     }).toString()}` : null;
     return (
-      <Paper component="section" style={{ padding: 16, marginBottom: 16 }}>
-        <Typography variant="h6" component="h2" gutterBottom>Zapisz ofertę roboczą w HP</Typography>
+      <Paper
+        component="section"
+        style={{
+          padding: 20, marginBottom: 16, boxShadow: 'none', border: '1px solid #dce4e4',
+        }}
+      >
+        <Typography variant="h6" component="h2" gutterBottom>4. Zapisz ofertę roboczą w HP</Typography>
         <Typography gutterBottom>{variant.name || 'Wybrany wariant Biledo'}</Typography>
         {variant.choices && variant.choices.length > 0 && (
           <TextField
@@ -242,6 +255,8 @@ class BiledoDraftForm extends React.Component {
         {!result && (
         <form onSubmit={this.submit}>
           <Grid container spacing={16} alignItems="flex-end">
+            {linkedSight && <Grid item xs={12}><Typography>{`Obiekt HP: ${linkedSight.name}`}</Typography></Grid>}
+            {!linkedSight && (
             <Grid item xs={8}>
               <TextField
                 fullWidth
@@ -254,6 +269,8 @@ class BiledoDraftForm extends React.Component {
                 })}
               />
             </Grid>
+            )}
+            {!linkedSight && (
             <Grid item xs={4}>
               <Button
                 type="button"
@@ -263,7 +280,10 @@ class BiledoDraftForm extends React.Component {
                 Sprawdź obiekt
               </Button>
             </Grid>
-            {sight && <Grid item xs={12}><Typography>{sight.name}</Typography></Grid>}
+            )}
+            {!linkedSight && sight && (
+              <Grid item xs={12}><Typography>{sight.name}</Typography></Grid>
+            )}
             {sight && (
               <Grid item xs={12}>
                 <BiledoRecordMatches
@@ -278,24 +298,27 @@ class BiledoDraftForm extends React.Component {
               </Grid>
             )}
             <Grid item xs={12}>
-              <TextField
-                fullWidth
-                id="biledo-existing-offer-id"
-                label="ID istniejącej oferty Biledo (opcjonalne)"
-                value={offerId}
-                disabled={busy}
-                onChange={event => this.setState({
-                  offerId: event.target.value.trim(), variants: [],
-                })}
-              />
-              <Button type="button" disabled={busy || !validOfferId} onClick={this.loadVariants}>
+              <details>
+                <summary style={{ cursor: 'pointer' }}>Znam ID oferty HP — zarządzaj zapisanymi wariantami</summary>
+                <TextField
+                  fullWidth
+                  id="biledo-existing-offer-id"
+                  label="ID istniejącej oferty Biledo (opcjonalne)"
+                  value={offerId}
+                  disabled={busy}
+                  onChange={event => this.setState({
+                    offerId: event.target.value.trim(), variants: [],
+                  })}
+                />
+                <Button type="button" disabled={busy || !validOfferId} onClick={this.loadVariants}>
                 Wczytaj zapisane warianty
-              </Button>
-              {variants.map(option => (
-                <Button type="button" key={option.ticketRef} onClick={() => this.selectExisting(option)}>
-                  {`${option.name} · ${new Date(option.entryAt).toLocaleString('pl-PL')}`}
                 </Button>
-              ))}
+                {variants.map(option => (
+                  <Button type="button" key={option.ticketRef} onClick={() => this.selectExisting(option)}>
+                    {`${option.name} · ${new Date(option.entryAt).toLocaleString('pl-PL')}`}
+                  </Button>
+                ))}
+              </details>
             </Grid>
             <Grid item xs={12} sm={7}>
               <TextField
@@ -312,6 +335,7 @@ class BiledoDraftForm extends React.Component {
                 fullWidth
                 id="biledo-draft-price"
                 label="Cena detaliczna w PLN"
+                helperText="Cena dla klienta HP. Koszt zakupu B2B pozostaje oddzielną kwotą."
                 value={price}
                 disabled={busy || !!result}
                 onChange={event => this.setState({ price: event.target.value })}
@@ -335,6 +359,11 @@ class BiledoDraftForm extends React.Component {
         )}
         {result && (
           <form onSubmit={this.saveSettings}>
+            <Typography style={{ marginTop: 16 }}>
+              Aby udostępnić bilet klientom: włącz wariant, zapisz ustawienia
+              i osobno opublikuj ofertę.
+            </Typography>
+            {published !== null && <Typography>{published ? 'Oferta opublikowana w HP.' : 'Oferta nie jest opublikowana w HP.'}</Typography>}
             <TextField
               fullWidth
               label="Cena detaliczna w PLN"
@@ -357,8 +386,8 @@ class BiledoDraftForm extends React.Component {
             <Button type="submit" color="primary" disabled={busy || !priceInMinor(price)}>
               Zapisz ustawienia
             </Button>
-            <Button type="button" disabled={busy} onClick={() => this.publish(true)}>Opublikuj</Button>
-            <Button type="button" disabled={busy} onClick={() => this.publish(false)}>
+            <Button type="button" color="primary" variant="outlined" disabled={busy || published === true} onClick={() => this.publish(true)}>Opublikuj</Button>
+            <Button type="button" disabled={busy || published === false} onClick={() => this.publish(false)}>
               Wycofaj publikację
             </Button>
             <Button type="button" disabled={busy} onClick={this.inspectVariant}>
@@ -383,7 +412,9 @@ BiledoDraftForm.propTypes = {
   term: catalogItem.isRequired,
   variant: catalogItem.isRequired,
   linkedSight: PropTypes.shape({ id: PropTypes.number, name: PropTypes.string }),
+  onBusyChange: PropTypes.func,
+  onSaved: PropTypes.func,
 };
 
-BiledoDraftForm.defaultProps = { linkedSight: null };
+BiledoDraftForm.defaultProps = { linkedSight: null, onBusyChange: () => {}, onSaved: () => {} };
 export default BiledoDraftForm;

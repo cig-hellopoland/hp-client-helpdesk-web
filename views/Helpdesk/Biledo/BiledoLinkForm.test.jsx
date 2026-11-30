@@ -37,6 +37,7 @@ test('a lookup failure prevents creation of a new partner even when a name and e
     <Provider store={store}><BiledoLinkForm name="Muzeum" path="/partners/source/link" partner /></Provider>,
   );
   await waitForElement(() => view.getByRole('alert'));
+  fireEvent.click(view.getByText('Dodaj nowego partnera'));
   fireEvent.change(view.getByLabelText(/E-mail nowego partnera HP/), { target: { value: 'new@example.test' } });
   const submit = view.getByText('Utwórz partnera HP').closest('button');
   expect(submit.disabled).toBe(true);
@@ -57,6 +58,7 @@ test('creating a new partner after a possible duplicate requires a refreshed rev
     <Provider store={store}><BiledoLinkForm name="Nowe muzeum" path="/partners/source/link" partner /></Provider>,
   );
   await waitForElement(() => view.getByText('Podepnij istniejący HP 22'));
+  fireEvent.click(view.getByText('Dodaj nowego partnera'));
   fireEvent.change(view.getByLabelText(/E-mail nowego partnera HP/), { target: { value: 'new@example.test' } });
   expect(view.getByText('Utwórz partnera HP').closest('button').disabled).toBe(true);
   fireEvent.click(view.getByText('Sprawdź istniejące rekordy'));

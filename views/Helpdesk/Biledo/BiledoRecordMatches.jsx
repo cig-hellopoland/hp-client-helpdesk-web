@@ -66,7 +66,12 @@ class BiledoRecordMatches extends React.Component {
       if (this.active && serial === this.request) {
         this.setState({
           busy: false,
-          error: 'Nie udało się sprawdzić rekordów. Ponów sprawdzenie przed utworzeniem nowego.',
+          error: (() => {
+            const data = error && error.response && error.response.data;
+            const message = data && (data.message || data.detail);
+            return typeof message === 'string' && message ? message
+              : 'Nie udało się sprawdzić rekordów. Ponów sprawdzenie przed utworzeniem nowego.';
+          })(),
         });
       }
     }
@@ -92,7 +97,7 @@ class BiledoRecordMatches extends React.Component {
       review, search, busy, error, createNew,
     } = this.state;
     const {
-      disabled, path, selectedId, label, searchLabel,
+      disabled, path, selectedId, label, searchLabel, allowCreate,
     } = this.props;
     return (
       <section aria-label={label}>
@@ -110,12 +115,32 @@ class BiledoRecordMatches extends React.Component {
           Sprawdź istniejące rekordy
         </Button>
         {busy && <Typography>Sprawdzam możliwe duplikaty…</Typography>}
-        {error && <Typography role="alert" color="error">{error}</Typography>}
+        {error && (
+        <div
+          role="alert"
+          style={{
+            padding: 12, marginTop: 8, background: '#fff3f0', borderRadius: 4,
+          }}
+        >
+          <Typography color="error">{error}</Typography>
+          <Typography variant="caption">Nie tworzymy nowego rekordu, dopóki sprawdzenie się nie powiedzie.</Typography>
+        </div>
+        )}
         {review && review.candidates.length === 0 && (
           <Typography>Nie znaleziono podobnych rekordów w HP.</Typography>
         )}
         {review && review.candidates.map(candidate => (
-          <div key={candidate.id} style={{ marginTop: 8 }}>
+          <div
+            key={candidate.id}
+            style={{
+              marginTop: 8,
+              padding: 12,
+              borderRadius: 4,
+              border: String(candidate.id) === String(selectedId)
+                ? '1px solid #008577' : '1px solid #dce4e4',
+              background: String(candidate.id) === String(selectedId) ? '#edf7f5' : undefined,
+            }}
+          >
             <Typography>{`HP ${candidate.id} · ${candidate.name}`}</Typography>
             <Typography>{candidate.detail}</Typography>
             {candidate.reason && <Typography>{candidate.reason}</Typography>}
@@ -134,7 +159,7 @@ class BiledoRecordMatches extends React.Component {
             Pokazano pierwszych 50 wyników. Wyszukaj dokładniejszą nazwę lub identyfikator.
           </Typography>
         )}
-        {review && review.candidates.length > 0 && !review.linkedId && (
+        {allowCreate && review && review.candidates.length > 0 && !review.linkedId && (
           <FormControlLabel
             label="Sprawdziłem podobne rekordy — chcę utworzyć nowy"
             control={(
@@ -157,10 +182,11 @@ BiledoRecordMatches.propTypes = {
   searchLabel: PropTypes.string,
   disabled: PropTypes.bool,
   selectedId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  allowCreate: PropTypes.bool,
   onReview: PropTypes.func.isRequired,
   onSelect: PropTypes.func.isRequired,
 };
 BiledoRecordMatches.defaultProps = {
-  path: null, disabled: false, selectedId: null, searchLabel: 'Szukaj w HP po nazwie',
+  path: null, disabled: false, selectedId: null, searchLabel: 'Szukaj w HP po nazwie', allowCreate: true,
 };
 export default BiledoRecordMatches;

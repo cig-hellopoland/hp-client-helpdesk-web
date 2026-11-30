@@ -33,3 +33,20 @@ Po zakończeniu zwrotu TPay backend wysyła na adres kupującego potwierdzenie d
 Jeśli mail wymaga sprawdzenia, najpierw sprawdź doręczenie i odśwież listę. Aby świadomie ponowić wysyłkę, zaznacz potwierdzenie przy właściwym bilecie i wybierz „Wyślij potwierdzenie zwrotu”. Nie ponawia to zwrotu pieniędzy. Po niejasnej odpowiedzi panel zachowuje identyfikator próby, aby nie wysłać przypadkowo kolejnej kopii; ponowny odczyt listy pozwala podjąć nową decyzję na podstawie aktualnego statusu. Po sukcesie przycisk znika. Poprzednia próba mogła dotrzeć mimo błędu — ponawiaj dopiero po sprawdzeniu. Brak adresu kupującego wymaga uzupełnienia danych przed wysyłką.
 
 Ta wersja wymaga migracji `add_external_refund_delivery.sql` i backendu obsługującego stan maila. Kolejność: baza HP → backend HP → Helpdesk. Nie wymaga dodatkowej zmiany WordPressa ani HT.
+
+## Ergonomia importu — 1.6.9, 30.11.2026
+
+Zakładka rozdziela dwa zadania: **Import ofert** oraz **Zamówienia i zwroty**. Panel zamówień otwieramy dopiero na drugiej zakładce; przejście między nimi zachowuje rozpoczęty formularz importu.
+
+Import składa się z czterech kroków:
+
+1. **Partner:** wybierz partnera Biledo, a następnie istniejący rekord HP albo świadomie dodaj nowego. Nowy partner wymaga e-maila oraz poprawnego sprawdzenia duplikatów. Wpisanie znanego ID jest dostępne pod rozwijaną opcją.
+2. **Obiekt:** krok jest dostępny dopiero po powiązaniu partnera. Wybierz miejsce Biledo i powiąż je z obiektem właściwego partnera w HP. Backend wymaga powiązanego partnera do wyszukiwania obiektów; poprzedni ekran pozwalał wywołać tę operację zbyt wcześnie. Nie usunięto kontroli właściciela po stronie backendu.
+3. **Oferta i termin:** wybierz wydarzenie, przyszły termin i wariant. Wybrane wydarzenie i termin zwijają się do krótkiego podsumowania z akcją zmiany. Brak terminów ma wyjaśnienie i wskazanie dalszej czynności. Minione/niedostępne terminy i terminy innego wybranego obiektu mają wyłączony wybór z opisem przyczyny.
+4. **Zapis i publikacja:** obiekt jest już potwierdzony i nie trzeba powtarzać jego ID. Sprawdź istniejące oferty, nazwę, pulę i cenę dla klienta HP. Zapisz wariant, następnie osobno włącz go, zapisz ustawienia i zatwierdź publikację. Cena zakupu B2B pozostaje oddzielna.
+
+W każdym kroku widać podsumowanie partnera, obiektu, wydarzenia, terminu i biletu oraz informację o powiązaniu z HP. Można wracać do poprzednich kroków bez utraty ceny. Zmiana partnera/obiektu usuwa zależne wybory, więc nie da się zapisać wariantu ze starego kontekstu. Podczas trwającego zapisu nawigacja procesu jest zablokowana. Sam wybór, odczyt katalogu i sprawdzenie duplikatów nie tworzą rekordów i nie publikują ofert.
+
+Wersja wymaga wdrożenia **tylko Helpdesku 1.6.9** z brancha `codex/biledo-integration`; używa istniejącego API integracji. Nie przygotowano paczki ani nie wykonywano wdrożenia na serwerze.
+
+Weryfikacja lokalna: 21 testów Biledo (import, kolejność powiązań, duplikaty, zwroty, poczta i uprawnienia), ESLint oraz przejście procesu w przeglądarce na kontrolowanych danych. Sprawdzono puste terminy, przejście wstecz, oddzielną zakładkę zamówień, zapis bez automatycznego włączenia/publikacji oraz widok 1600×1000 i 390×844 bez przewijania poziomego. Zrzuty: `output/biledo-ux/01-partner-desktop.png` do `06-zapisany-wariant-mobile.png` w głównym katalogu HelloPoland. To lokalny podgląd z atrapą API i uproszczonym otoczeniem Layout; rzeczywiste wyszukiwanie i zapis na TST wymagają odbioru po wdrożeniu.

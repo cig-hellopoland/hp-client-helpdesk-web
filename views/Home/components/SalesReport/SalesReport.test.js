@@ -1,5 +1,5 @@
 import { render } from 'react-testing-library';
-import { SalesReport, SALES_COLUMNS } from './SalesReport';
+import { SalesReport, SALES_COLUMNS, SALES_CSV_COLUMNS } from './SalesReport';
 import { buildSalesCsv } from './salesCsv';
 import { filterSales, getSalesFilterError } from './salesFilters';
 
@@ -71,4 +71,96 @@ it('does not invent a quantity when the API omits it', () => {
   const quantityColumn = SALES_COLUMNS.findIndex(column => column.key === 'ticketQuantity');
   expect(view.container.querySelectorAll('tbody td')[quantityColumn].textContent).toBe('-');
   expect(filterSales([{ bookingId: 1272 }], { ticketQuantity: '1' })).toEqual([]);
+});
+
+const createReport = () => {
+  const report = new SalesReport({ classes: {} });
+  report.setState = update => Object.assign(report.state, update);
+  return report;
+};
+const finishRequest = () => new Promise(resolve => setTimeout(resolve, 0));
+
+it('uses the same provider, environment and issued-ticket scope for preview and CSV', async () => {
+  const report = createReport();
+  Object.assign(report.state, {
+    fromDate: '2026-11-01',
+    toDate: '2026-11-30',
+    partnerId: '42',
+    providerCode: 'NEXT_PROVIDER',
+    environment: 'sandbox',
+    issuedOnly: true,
+    columnFilters: { providerOrderRef: 'wanted', providerState: 'ISSUED' },
+  });
+  const rows = [
+    { bookingId: 1, providerOrderRef: 'wanted', providerState: 'ISSUED' },
+    { bookingId: 2, providerOrderRef: 'other', providerState: 'ISSUED' },
+  ];
+  const get = jest.fn(() => Promise.resolve({ data: rows }));
+  const store = { logicMiddleware: { httpClient: { get } } };
+  report.downloadSalesCsv = jest.fn();
+  report.fetchSales(store);
+  await finishRequest();
+  report.fetchSales(store, true);
+  await finishRequest();
+  const url = '/analytics/sales?fromDate=2026-11-01&toDate=2026-11-30&partnerId=42'
+    + '&providerCode=NEXT_PROVIDER&environment=sandbox&issuedOnly=true';
+  expect(get.mock.calls).toEqual([[url], [url]]);
+  expect(report.getFilteredSales()).toEqual([rows[0]]);
+  expect(report.downloadSalesCsv).toHaveBeenCalledWith([rows[0]]);
+});
+
+it('loads providers from the dictionary and permits retry after failure', async () => {
+  const report = createReport();
+  const providers = [{ code: 'NEXT_PROVIDER', displayName: 'Kolejny dostawca' }];
+  const get = jest.fn().mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ data: providers });
+  const store = { logicMiddleware: { httpClient: { get } } };
+  report.fetchProviders(store);
+  await finishRequest();
+  expect(report.state.providersError).toBe(true);
+  report.fetchProviders(store);
+  await finishRequest();
+  expect(report.state.providers).toEqual(providers);
+  expect(report.state.providersError).toBe(false);
+  expect(get).toHaveBeenCalledWith('/analytics/ticket-providers');
+});
+
+it('keeps supplier cost, retail sale and completed refunds in separate CSV fields', () => {
+  const csv = buildSalesCsv([{
+    bookingId: 4023,
+    ticketProviderCode: 'NEXT_PROVIDER',
+    ticketProviderName: 'Inny dostawca',
+    providerEnvironment: 'sandbox',
+    providerOrderRef: 'test-order-id',
+    providerState: 'REFUNDED',
+    entryValue: 3000,
+    providerOrderValue: '20.00',
+    issuedTicketQuantity: 2,
+    providerCancelledTicketQuantity: 1,
+    refundedTicketQuantity: 1,
+    refundedValue: 1500,
+    accessCode: 'must-never-be-exported',
+  }], SALES_CSV_COLUMNS, SALES_CSV_COLUMNS.map(column => column.key));
+  expect(csv).toContain('"Inny dostawca";"Sandbox";"test-order-id"');
+  expect(csv).toContain('"30.00 zł";"2";"1";"1";"15.00 zł";"20,00"');
+  expect(csv).not.toContain('must-never-be-exported');
+});
+
+it('displays provider metadata and aligns all table headers with cells', () => {
+  const report = createReport();
+  report.state.sales = [{
+    ...sales[0],
+    ticketProviderCode: 'NEXT_PROVIDER',
+    providerEnvironment: 'production',
+    providerOrderRef: 'supplier-ref',
+    providerState: 'ISSUED',
+  }];
+  const view = render(report.renderTable({}));
+  const headers = view.container.querySelectorAll('thead tr:first-child th');
+  const cells = view.container.querySelectorAll('tbody tr:first-child td');
+  expect(cells.length).toBe(headers.length);
+  expect(view.container.textContent).toContain('NEXT_PROVIDER');
+  expect(view.container.textContent).toContain('Produkcja');
+  expect(view.container.textContent).toContain('supplier-ref');
+  expect(view.container.textContent).toContain('Wydano bilety');
 });

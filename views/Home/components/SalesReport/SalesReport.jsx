@@ -12,6 +12,8 @@ import Paper from '@material-ui/core/Paper';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
 import Button from '@material-ui/core/Button';
+import Checkbox from '@material-ui/core/Checkbox';
+import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Dialog from '@material-ui/core/Dialog';
 import DialogActions from '@material-ui/core/DialogActions';
 import DialogContent from '@material-ui/core/DialogContent';
@@ -23,6 +25,7 @@ import { actions as bookingsActions } from '@hello-poland/commons/redux/bookings
 import formatPrice from '../../../../utils/formatPrice';
 import { filterSales, getSalesFilterError, normalizeSearchValue } from './salesFilters';
 import { buildSalesCsv, loadCsvColumns, saveCsvColumns } from './salesCsv';
+import { PROVIDER_STATES, providerStateLabel, environmentLabel } from './salesProviders';
 
 const styles = theme => ({
   title: {
@@ -87,6 +90,8 @@ const STATUS_MAP = {
   CONFIRMED: 'Potwierdzony',
   CANCELLED: 'Anulowany',
   BOOKED: 'Zarezerwowany',
+  NEW: 'Nowy',
+  PROBLEM: 'Problem',
 };
 
 const getInitialFromDate = () => {
@@ -146,11 +151,24 @@ export const SALES_COLUMNS = [
   { key: 'customerName', label: 'Klient', value: row => row.customerName },
   { key: 'customerEmail', label: 'Email', value: row => row.customerEmail },
   { key: 'status', label: 'Status', value: row => STATUS_MAP[row.status] || row.status || '' },
+  { key: 'ticketProviderName', label: 'Dostawca biletów', value: row => row.ticketProviderName || row.ticketProviderCode || '' },
+  { key: 'providerEnvironment', label: 'Środowisko dostawcy', value: row => environmentLabel(row.providerEnvironment) },
+  { key: 'providerOrderRef', label: 'ID zamówienia dostawcy', value: row => row.providerOrderRef || '' },
+  { key: 'providerState', label: 'Realizacja dostawcy', value: row => providerStateLabel(row.providerState) },
 ];
 
-const CSV_COLUMN_KEYS = SALES_COLUMNS.map(column => column.key);
+export const SALES_CSV_COLUMNS = [...SALES_COLUMNS,
+  { key: 'entryValue', label: 'Wartość pozycji przed zwrotami', value: row => (row.entryValue == null ? '' : formatPrice(row.entryValue)) },
+  { key: 'issuedTicketQuantity', label: 'Bilety wydane przez dostawcę', value: row => row.issuedTicketQuantity },
+  { key: 'providerCancelledTicketQuantity', label: 'Bilety anulowane u dostawcy', value: row => row.providerCancelledTicketQuantity },
+  { key: 'refundedTicketQuantity', label: 'Bilety ze zwróconą płatnością', value: row => row.refundedTicketQuantity },
+  { key: 'refundedValue', label: 'Zakończone zwroty klientowi', value: row => (row.refundedValue == null ? '' : formatPrice(row.refundedValue)) },
+  { key: 'providerOrderValue', label: 'Kwota B2B przed zwrotami (PLN)', value: row => (row.providerOrderValue == null ? '' : String(row.providerOrderValue).replace('.', ',')) },
+];
+const CSV_COLUMN_KEYS = SALES_CSV_COLUMNS.map(column => column.key);
 
-const SALES_COLUMN_WIDTHS = [90, 165, 190, 280, 260, 185, 120, 185, 185, 185, 230, 195, 340];
+const SALES_COLUMN_WIDTHS = [90, 165, 190, 280, 260, 185, 120, 185, 185, 185, 230, 195,
+  185, 160, 310, 210, 340];
 
 const reportInputProps = {
   style: { height: 32, marginTop: 16 },
@@ -181,6 +199,11 @@ export class SalesReport extends React.Component {
     partnerQuery: 'Wszyscy',
     partnerMenuOpen: false,
     partners: [],
+    providers: [],
+    providersError: false,
+    providerCode: '',
+    environment: '',
+    issuedOnly: false,
     sales: [],
     columnFilters: {},
     csvColumns: CSV_COLUMN_KEYS.slice(),
@@ -197,9 +220,15 @@ export class SalesReport extends React.Component {
     snackbarMessage: '',
   };
 
+  disposed = false;
+
+  initialized = false;
+
   componentDidMount() {
     this.setState({ csvColumns: loadCsvColumns(CSV_COLUMN_KEYS) });
   }
+
+  componentWillUnmount() { this.disposed = true; }
 
   openCsvColumnsDialog = () => {
     this.setState({ csvColumnsDialogOpen: true });
@@ -433,16 +462,33 @@ export class SalesReport extends React.Component {
       });
   };
 
+  fetchProviders = (store) => {
+    const { logicMiddleware } = store || {};
+    const { httpClient } = logicMiddleware || {};
+    if (!httpClient) return;
+    httpClient.get('/analytics/ticket-providers').then(({ data }) => {
+      if (!Array.isArray(data) || data.some(item => !item.code || !item.displayName)) {
+        throw new Error('Invalid providers');
+      }
+      if (!this.disposed) this.setState({ providers: data, providersError: false });
+    }).catch(() => {
+      if (!this.disposed) this.setState({ providersError: true });
+    });
+  };
+
   downloadSalesCsv = (sales) => {
-    const { fromDate, toDate, csvColumns } = this.state;
-    const csv = buildSalesCsv(sales, SALES_COLUMNS, csvColumns);
+    const {
+      fromDate, toDate, csvColumns, providerCode, environment,
+    } = this.state;
+    const csv = buildSalesCsv(sales, SALES_CSV_COLUMNS, csvColumns);
     if (!csv) return;
     const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
     const objectUrl = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
 
     anchor.href = objectUrl;
-    anchor.download = `hp-ostatnia-sprzedaz_${fromDate.replace(/-/g, '')}-${toDate.replace(/-/g, '')}.csv`;
+    const supplier = [providerCode, environment].filter(Boolean).join('-').replace(/[^a-zA-Z0-9_-]/g, '_');
+    anchor.download = `hp-ostatnia-sprzedaz_${supplier ? `${supplier}_` : ''}${fromDate.replace(/-/g, '')}-${toDate.replace(/-/g, '')}.csv`;
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
@@ -454,6 +500,7 @@ export class SalesReport extends React.Component {
     const { httpClient } = logicMiddleware || {};
     const {
       fromDate, toDate, partnerId, loading, columnFilters, csvColumns,
+      providerCode, environment, issuedOnly,
     } = this.state;
 
     if (!httpClient || loading
@@ -475,6 +522,9 @@ export class SalesReport extends React.Component {
     if (partnerId) {
       query.push(`partnerId=${partnerId}`);
     }
+    if (providerCode) query.push(`providerCode=${encodeURIComponent(providerCode)}`);
+    if (environment) query.push(`environment=${encodeURIComponent(environment)}`);
+    if (issuedOnly) query.push('issuedOnly=true');
 
     httpClient
       .get(`/analytics/sales?${query.join('&')}`)
@@ -534,7 +584,7 @@ export class SalesReport extends React.Component {
             </Button>
           </div>
           <div role="group" aria-label="Kolumny do eksportu">
-            {SALES_COLUMNS.map(column => (
+            {SALES_CSV_COLUMNS.map(column => (
               <label
                 key={column.key}
                 htmlFor={`sales-csv-column-${column.key}`}
@@ -572,6 +622,24 @@ export class SalesReport extends React.Component {
 
   renderColumnFilter(column) {
     const { columnFilters } = this.state;
+    if (['ticketProviderName', 'providerEnvironment'].includes(column.key)) {
+      return <span style={{ fontWeight: 400, fontSize: 12 }}>Filtr nad raportem</span>;
+    }
+    if (column.key === 'providerState') {
+      return (
+        <select
+          aria-label="Filtr: Realizacja dostawcy"
+          value={columnFilters.providerState || ''}
+          onChange={this.handleColumnFilterChange('providerState')}
+          style={columnInputStyle}
+        >
+          <option value="">Wszystkie</option>
+          {Object.keys(PROVIDER_STATES).map(key => (
+            <option key={key} value={key}>{PROVIDER_STATES[key]}</option>
+          ))}
+        </select>
+      );
+    }
     if (column.key === 'purchaseDate') {
       return (
         <span style={{
@@ -709,7 +777,9 @@ export class SalesReport extends React.Component {
             <tbody>
               {filteredSales.map((row, index) => (
                 <tr
-                  key={`${row.bookingId}-${index}`}
+                  // Legacy responses do not always include an order-entry ID.
+                  // eslint-disable-next-line react/no-array-index-key
+                  key={row.orderEntryId || `${row.bookingId}-${index}`}
                   style={{ borderTop: '1px solid #e0e0e0' }}
                 >
                   <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{row.bookingId}</td>
@@ -732,6 +802,12 @@ export class SalesReport extends React.Component {
                   <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
                     {STATUS_MAP[row.status] || row.status || '-'}
                   </td>
+                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>
+                    {row.ticketProviderName || row.ticketProviderCode || 'Nie ustalono'}
+                  </td>
+                  <td style={{ padding: '10px 12px' }}>{environmentLabel(row.providerEnvironment)}</td>
+                  <td style={{ padding: '10px 12px', overflowWrap: 'anywhere' }}>{row.providerOrderRef || '-'}</td>
+                  <td style={{ padding: '10px 12px' }}>{providerStateLabel(row.providerState) || '-'}</td>
                   <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
                     <Button
                       disabled={!this.canResend(row.status)}
@@ -810,15 +886,17 @@ export class SalesReport extends React.Component {
       snackbarMessage,
       columnFilters,
       csvColumns,
+      providers, providersError, providerCode, environment, issuedOnly,
     } = this.state;
     const filteredPartners = this.getFilteredPartners();
 
     return (
       <ReactReduxContext.Consumer>
         {({ store }) => {
-          if (this._initialized !== true) {
-            this._initialized = true;
+          if (this.initialized !== true) {
+            this.initialized = true;
             this.fetchPartners(store);
+            this.fetchProviders(store);
             this.fetchSales(store);
           }
 
@@ -832,6 +910,66 @@ export class SalesReport extends React.Component {
               <Typography variant="h6" className={classes.title}>
                 Ostatnia sprzedaż
               </Typography>
+              <div style={{
+                display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 16,
+              }}
+              >
+                <TextField
+                  id="sales-provider"
+                  select
+                  SelectProps={{ native: true }}
+                  label="Dostawca biletów"
+                  value={providerCode}
+                  disabled={loading}
+                  InputLabelProps={{ shrink: true }}
+                  onChange={event => this.setState({ providerCode: event.target.value })}
+                  style={{ minWidth: 220 }}
+                >
+                  <option value="">Wszyscy dostawcy</option>
+                  {providers.map(item => (
+                    <option key={item.code} value={item.code}>{item.displayName}</option>
+                  ))}
+                </TextField>
+                <TextField
+                  id="sales-environment"
+                  select
+                  SelectProps={{ native: true }}
+                  label="Środowisko dostawcy"
+                  value={environment}
+                  disabled={loading}
+                  InputLabelProps={{ shrink: true }}
+                  onChange={event => this.setState({ environment: event.target.value })}
+                  style={{ minWidth: 220 }}
+                >
+                  <option value="">Wszystkie środowiska</option>
+                  <option value="sandbox">Sandbox</option>
+                  <option value="production">Produkcja</option>
+                  <option value="unknown">Nie zapisano</option>
+                </TextField>
+                <FormControlLabel
+                  label="Tylko zakupy z wydanymi biletami"
+                  control={(
+                    <Checkbox
+                      color="primary"
+                      checked={issuedOnly}
+                      disabled={loading}
+                      onChange={event => this.setState({ issuedOnly: event.target.checked })}
+                    />
+)}
+                />
+              </div>
+              {providersError && (
+              <Typography color="error" role="alert">
+                Nie udało się pobrać dostawców.
+                <Button onClick={() => this.fetchProviders(store)}>Ponów odczyt dostawców</Button>
+              </Typography>
+              )}
+              {issuedOnly && (
+              <Typography variant="caption" component="div" style={{ marginBottom: 12 }}>
+                Pokazuję również zakupy później zwrócone. Liczby wydanych i anulowanych biletów
+                oraz zakończone zwroty płatności są dostępne w kolumnach CSV.
+              </Typography>
+              )}
 
               <div
                 style={{

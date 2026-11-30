@@ -12,6 +12,11 @@
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.
 
+## 1.6.17 — 2026-11-30
+
+* Extend the existing recent sales report with dictionary-based provider selection, supplier environment and issued-ticket purchase filters. Display supplier name, environment, order reference and fulfillment state; support future providers without a separate Biledo report.
+* Extend selectable CSV columns with retail line value, original B2B total, issued/cancelled counts and completed customer refunds. Keep saved column choices and existing report filters; require backend 2.0.20.37. No new migration or WordPress changes.
+
 ## 1.6.16 — 2026-11-30
 
 * Show saved HP binding badges on Biledo partner, venue and event lists before selection, including bulk import. Display HP IDs, distinguish another venue and mappings requiring review, and refresh the current page after imports. No session-only guessing or name-based matching.

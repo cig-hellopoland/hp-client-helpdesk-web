@@ -13,16 +13,14 @@ import RadioGroup from '@material-ui/core/RadioGroup';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
 import ClearIcon from '@material-ui/icons/Clear';
-import DateFnsUtils from '@date-io/date-fns';
-import MuiPickersUtilsProvider from 'material-ui-pickers/MuiPickersUtilsProvider';
 import AlertDialog from 'components/AlertDialog';
 import TicketDefinitionForm from 'components/TicketDefinitionForm';
+import TimeField from 'components/TimeField/TimeField';
 
 import SwitchLabel from '../SwitchLabel';
 import formatPrice from './utils/formatPrice';
 import CalendarEventController from './CalendarEventController';
 import DateTimePicker from './DateTimePicker';
-import CustomTimePicker from './CustomTimePicker';
 import TicketDefinitionList from './TicketDefinitionList';
 
 // const locale = {
@@ -145,6 +143,21 @@ const styles = theme => ({
     justifyContent: 'flex-start',
     alignItems: 'center',
   },
+  timeRange: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: `${theme.spacing.unit}px`,
+    maxWidth: '100%',
+  },
+  timeField: {
+    minWidth: 0,
+    width: 110,
+  },
+  term: {
+    columnGap: `${theme.spacing.unit}px`,
+    flexWrap: 'wrap',
+    minWidth: 0,
+  },
   inline: {
     alignItems: 'center',
     display: 'inline-flex',
@@ -206,6 +219,8 @@ class CalendarEventForm extends React.Component {
   }));
 
   handleAlertDialogOpen = alertDialog => this.setState({ alertDialog });
+
+  handleTimeChange = (callback, name) => value => callback({ target: { name, value } });
 
   handleBasicFrequencyChange = callback => (event) => {
     const type = event.target.value;
@@ -274,7 +289,6 @@ class CalendarEventForm extends React.Component {
             const canAddSelectedTicket = !!normalizedSelectedTicketDefinitionId;
 
             return (
-            <MuiPickersUtilsProvider utils={DateFnsUtils}>
               <Grid container>
                 <Typography>
                   Aby Twoja oferta była widoczna dla kupujących, musisz zdefiniować termin
@@ -311,8 +325,8 @@ class CalendarEventForm extends React.Component {
                     Termin *:
                   </Typography>
                 </div>
-                <div className={classNames(classes.columns, classes.fullWidth)}>
-                  <div className={classes.horizontal}>
+                <div className={classNames(classes.columns, classes.fullWidth, classes.term)}>
+                  <div className={classNames(classes.horizontal, classes.term)}>
                     <DateTimePicker
                       disabled={readOnly || !canEdit}
                       date={poolDate}
@@ -326,35 +340,29 @@ class CalendarEventForm extends React.Component {
                         margin: 'dense',
                       }}
                     />
-                    <CustomTimePicker
-                      disabled={readOnly || !canEdit}
-                      date={formData.startDate}
-                      fullDay={formData.wholeDay}
-                      name="startDate"
-                      onChange={handleDateChange}
-                      TimePickerProps={{
-                        disabled: readOnly || !canEdit,
-                        margin: 'dense',
-                      }}
-                    />
-                    {!formData.wholeDay
-                    && (
-                      <Typography>
-                        &nbsp;&nbsp;do
-                      </Typography>
-                    )
-                    }
-                    <CustomTimePicker
-                      disabled={readOnly || !canEdit}
-                      date={formData.endDate}
-                      fullDay={formData.wholeDay}
-                      name="endDate"
-                      onChange={handleDateChange}
-                      TimePickerProps={{
-                        disabled: readOnly || !canEdit,
-                        margin: 'dense',
-                      }}
-                    />
+                    {!formData.wholeDay && (
+                      <div className={classes.timeRange}>
+                        <TimeField
+                          className={classes.timeField}
+                          date={formData.startDate}
+                          disabled={readOnly || !canEdit}
+                          label="Godzina rozpoczęcia"
+                          margin="dense"
+                          name="startDate"
+                          onChange={this.handleTimeChange(handleDateChange, 'startDate')}
+                        />
+                        <Typography>do</Typography>
+                        <TimeField
+                          className={classes.timeField}
+                          date={formData.endDate}
+                          disabled={readOnly || !canEdit}
+                          label="Godzina zakończenia"
+                          margin="dense"
+                          name="endDate"
+                          onChange={this.handleTimeChange(handleDateChange, 'endDate')}
+                        />
+                      </div>
+                    )}
                   </div>
                   <SwitchLabel
                     label="Cały dzień"
@@ -639,7 +647,6 @@ class CalendarEventForm extends React.Component {
                   </TextField>
                 </div>
               </Grid>
-            </MuiPickersUtilsProvider>
             );
           }}
         </CalendarEventController>

@@ -14,9 +14,6 @@ import Grid from '@material-ui/core/Grid';
 import Hidden from '@material-ui/core/Hidden';
 import Switch from '@material-ui/core/Switch';
 import Typography from '@material-ui/core/Typography';
-import TimePicker from 'material-ui-pickers/TimePicker';
-import MuiPickersUtilsProvider from 'material-ui-pickers/MuiPickersUtilsProvider';
-import DateFnsUtils from '@date-io/date-fns';
 import { Formik, Form, Field } from 'formik';
 import { TextField } from 'formik-material-ui';
 import yupBoolean from 'yup/lib/boolean';
@@ -29,6 +26,7 @@ import {
 import { actions as sightCreationActions } from 'redux/sightCreation';
 import { DEFAULT_LANGUAGE } from 'utils/translations';
 import GridItem from 'components/GridItem';
+import TimeField from 'components/TimeField/TimeField';
 import SeasonalClosureFields from 'components/SeasonalClosureFields';
 import seasonalClosureSchema from 'components/SeasonalClosureFields/validation';
 import VoivodeshipSelect, { POLISH_VOIVODESHIPS } from 'components/VoivodeshipSelect';
@@ -82,8 +80,9 @@ const styles = theme => ({
   section: {
     marginTop: theme.spacing.unit * 2,
   },
-  openingHoursTimepicker: {
-    width: 50,
+  openingHoursTimeField: {
+    width: 110,
+    maxWidth: '100%',
   },
 });
 
@@ -456,44 +455,48 @@ class SightForm extends React.Component {
                     <GridItem>
                       <Typography variant="h6" className={classes.title}>Godziny otwarcia</Typography>
                     </GridItem>
-                    <MuiPickersUtilsProvider utils={DateFnsUtils}>
-                      {viewOpeningHours.map(item => (
-                        <React.Fragment key={`openingHours-list-${item.day}`}>
-                          <GridItem sm={6} md={6}>
-                            <FormControlLabel
-                              control={(
-                                <Switch
-                                  checked={item.checked}
-                                  onChange={
-                                    this.handleOpeningHoursSelectionChange(item.day, values)
-                                  }
-                                  value={`${item.day}`}
-                                />
-                              )}
-                              label={i18n.days[item.day]}
-                            />
-                          </GridItem>
-                          <GridItem sm={3} md={3}>
-                            <TimePicker
-                              ampm={false}
-                              className={classes.openingHoursTimepicker}
-                              disabled={!item.checked}
-                              onChange={event => this.handleOpeningHoursChange(item.day, 'openTime', event)}
-                              value={item.openTime}
-                            />
-                          </GridItem>
-                          <GridItem sm={3} md={3}>
-                            <TimePicker
-                              ampm={false}
-                              className={classes.openingHoursTimepicker}
-                              disabled={!item.checked}
-                              onChange={event => this.handleOpeningHoursChange(item.day, 'closeTime', event)}
-                              value={item.closeTime}
-                            />
-                          </GridItem>
-                        </React.Fragment>
-                      ))}
-                    </MuiPickersUtilsProvider>
+                    {viewOpeningHours.map(item => (
+                      <React.Fragment key={`openingHours-list-${item.day}`}>
+                        <GridItem sm={6} md={6}>
+                          <FormControlLabel
+                            control={(
+                              <Switch
+                                checked={item.checked}
+                                onChange={
+                                  this.handleOpeningHoursSelectionChange(item.day, values)
+                                }
+                                value={`${item.day}`}
+                              />
+                            )}
+                            label={i18n.days[item.day]}
+                          />
+                        </GridItem>
+                        <GridItem sm={3} md={3}>
+                          <TimeField
+                            className={classes.openingHoursTimeField}
+                            date={item.openTime}
+                            disabled={!item.checked}
+                            label={`${i18n.days[item.day]} – godzina otwarcia`}
+                            margin="dense"
+                            onChange={
+                              date => this.handleOpeningHoursChange(item.day, 'openTime', date)
+                            }
+                          />
+                        </GridItem>
+                        <GridItem sm={3} md={3}>
+                          <TimeField
+                            className={classes.openingHoursTimeField}
+                            date={item.closeTime}
+                            disabled={!item.checked}
+                            label={`${i18n.days[item.day]} – godzina zamknięcia`}
+                            margin="dense"
+                            onChange={
+                              date => this.handleOpeningHoursChange(item.day, 'closeTime', date)
+                            }
+                          />
+                        </GridItem>
+                      </React.Fragment>
+                    ))}
                   </React.Fragment>
                 )
               }

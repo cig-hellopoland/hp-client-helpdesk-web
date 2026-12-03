@@ -2,7 +2,6 @@ import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import withStyles from '@material-ui/core/styles/withStyles';
 import TextField from '@material-ui/core/TextField';
-import TimePicker from 'material-ui-pickers/TimePicker';
 import format from 'date-fns/format';
 import getHours from 'date-fns/getHours';
 import getMinutes from 'date-fns/getMinutes';
@@ -10,6 +9,7 @@ import isValid from 'date-fns/isValid';
 import parseISO from 'date-fns/parseISO';
 import setHours from 'date-fns/setHours';
 import setMinutes from 'date-fns/setMinutes';
+import TimeField from 'components/TimeField/TimeField';
 
 const styles = {
   datePicker: {
@@ -17,7 +17,7 @@ const styles = {
   },
   timePicker: {
     marginLeft: 10,
-    width: 45,
+    width: 110,
   },
   wrapper: {
     display: 'flex',
@@ -131,13 +131,13 @@ class DateTimePicker extends Component {
         }
         {!fullDay && hasTime
         && (
-          <TimePicker
-            ampm={false}
+          <TimeField
             className={classes.timePicker}
-            clearable={false}
+            date={date}
+            disabled={disabled}
+            label="Godzina"
             margin="normal"
             onChange={this.handleChange(changeTypes.TIME)}
-            value={date}
             {...TimePickerProps}
           />
         )

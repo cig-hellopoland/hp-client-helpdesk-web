@@ -12,6 +12,11 @@
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.
 
+## 1.6.18 — 2026-12-08
+
+* Show one HP purchase and payment with per-supplier fulfilment and links to existing ticket/refund tools. Reconcile only committed child states after operator review, without another reservation, charge or settlement.
+* Add the shared purchase reference to sales rows, filters and CSV. The backend exposes aggregate references only to root/admin/helpdesk_support. Requires backend 2.0.20.40 and the shared purchase migration.
+
 ## 1.6.17 — 2026-11-30
 
 * Extend the existing recent sales report with dictionary-based provider selection, supplier environment and issued-ticket purchase filters. Display supplier name, environment, order reference and fulfillment state; support future providers without a separate Biledo report.

@@ -155,6 +155,7 @@ export const SALES_COLUMNS = [
   { key: 'providerEnvironment', label: 'Środowisko dostawcy', value: row => environmentLabel(row.providerEnvironment) },
   { key: 'providerOrderRef', label: 'ID zamówienia dostawcy', value: row => row.providerOrderRef || '' },
   { key: 'providerState', label: 'Realizacja dostawcy', value: row => providerStateLabel(row.providerState) },
+  { key: 'purchaseHash', label: 'Wspólny zakup HP', value: row => row.purchaseHash || '' },
 ];
 
 export const SALES_CSV_COLUMNS = [...SALES_COLUMNS,
@@ -808,6 +809,7 @@ export class SalesReport extends React.Component {
                   <td style={{ padding: '10px 12px' }}>{environmentLabel(row.providerEnvironment)}</td>
                   <td style={{ padding: '10px 12px', overflowWrap: 'anywhere' }}>{row.providerOrderRef || '-'}</td>
                   <td style={{ padding: '10px 12px' }}>{providerStateLabel(row.providerState) || '-'}</td>
+                  <td style={{ padding: '10px 12px', overflowWrap: 'anywhere' }}>{row.purchaseHash || '-'}</td>
                   <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
                     <Button
                       disabled={!this.canResend(row.status)}

@@ -19,6 +19,7 @@ import CatalogList from './BiledoCatalogList';
 import BiledoDraftForm from './BiledoDraftForm';
 import BiledoLinkForm from './BiledoLinkForm';
 import BiledoOrderPanel from './BiledoOrderPanel';
+import SharedPurchasePanel from './SharedPurchasePanel';
 import BiledoBulkImport from './BiledoBulkImport';
 
 const api = '/integrations/biledo';
@@ -192,7 +193,7 @@ class BiledoCatalogView extends React.Component {
                 <Tab id="biledo-bulk-tab" aria-controls="biledo-bulk-panel" label="Import zbiorczy i uzupełnianie" disabled={busy} />
               </Tabs>
               <div id="biledo-orders-panel" role="tabpanel" aria-labelledby="biledo-orders-tab" hidden={tab !== 1}>
-                {ordersOpened && <BiledoOrderPanel />}
+                {ordersOpened && <React.Fragment><SharedPurchasePanel /><BiledoOrderPanel /></React.Fragment>}
               </div>
               <div id="biledo-bulk-panel" role="tabpanel" aria-labelledby="biledo-bulk-tab" hidden={tab !== 2}>
                 {tab === 2 && (

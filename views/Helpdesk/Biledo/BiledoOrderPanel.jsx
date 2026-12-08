@@ -1,4 +1,5 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 import { ReactReduxContext } from 'react-redux';
 import Button from '@material-ui/core/Button';
 import Paper from '@material-ui/core/Paper';
@@ -9,9 +10,18 @@ import BiledoRefundPanel from './BiledoRefundPanel';
 class BiledoOrderPanel extends React.Component {
   static contextType = ReactReduxContext;
 
-  state = {
-    hash: '', data: null, busy: false, status: '',
-  };
+  constructor(props) {
+    super(props);
+    const { initialHash } = props;
+    this.state = {
+      hash: initialHash, data: null, busy: false, status: '',
+    };
+  }
+
+  componentDidMount() {
+    const { initialHash } = this.props;
+    if (initialHash) this.load({ preventDefault() {} });
+  }
 
   load = async (event) => {
     event.preventDefault();
@@ -60,6 +70,7 @@ class BiledoOrderPanel extends React.Component {
   };
 
   render() {
+    const { initialHash } = this.props;
     const {
       hash, busy, data, status,
     } = this.state;
@@ -68,7 +79,7 @@ class BiledoOrderPanel extends React.Component {
         <Typography variant="h6">Zamówienie zewnętrzne</Typography>
         <form onSubmit={this.load}>
           <TextField
-            id="external-order-reference"
+            id={initialHash ? `external-order-reference-${initialHash}` : 'external-order-reference'}
             fullWidth
             label="Numer referencyjny HP"
             value={hash}
@@ -104,5 +115,8 @@ class BiledoOrderPanel extends React.Component {
     );
   }
 }
+
+BiledoOrderPanel.propTypes = { initialHash: PropTypes.string };
+BiledoOrderPanel.defaultProps = { initialHash: '' };
 
 export default BiledoOrderPanel;

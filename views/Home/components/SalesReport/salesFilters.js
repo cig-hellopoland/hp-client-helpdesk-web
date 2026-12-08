@@ -62,7 +62,7 @@ export const filterSales = (sales, filters) => {
   const max = text(filters.ticketPriceMax);
   const orderMin = text(filters.orderValueMin);
   const orderMax = text(filters.orderValueMax);
-  const textKeys = ['sightEventName', 'objectName', 'ticketName', 'customerName', 'customerEmail', 'providerOrderRef'];
+  const textKeys = ['sightEventName', 'objectName', 'ticketName', 'customerName', 'customerEmail', 'providerOrderRef', 'purchaseHash'];
 
   return sales.filter((row) => {
     if (id && String(row.bookingId) !== id) return false;

@@ -26,6 +26,9 @@ import formatPrice from '../../../../utils/formatPrice';
 import { filterSales, getSalesFilterError, normalizeSearchValue } from './salesFilters';
 import { buildSalesCsv, loadCsvColumns, saveCsvColumns } from './salesCsv';
 import { PROVIDER_STATES, providerStateLabel, environmentLabel } from './salesProviders';
+import {
+  purchaseKey, summarizeSales, paymentStateLabel, PAYMENT_STATES,
+} from './salesPurchases';
 
 const styles = theme => ({
   title: {
@@ -146,6 +149,7 @@ export const SALES_COLUMNS = [
   {
     key: 'orderValue',
     label: 'Wartość zamówienia',
+    oncePer: 'order',
     value: row => (row.orderValue == null ? '' : formatPrice(row.orderValue)),
   },
   { key: 'customerName', label: 'Klient', value: row => row.customerName },
@@ -155,7 +159,20 @@ export const SALES_COLUMNS = [
   { key: 'providerEnvironment', label: 'Środowisko dostawcy', value: row => environmentLabel(row.providerEnvironment) },
   { key: 'providerOrderRef', label: 'ID zamówienia dostawcy', value: row => row.providerOrderRef || '' },
   { key: 'providerState', label: 'Realizacja dostawcy', value: row => providerStateLabel(row.providerState) },
-  { key: 'purchaseHash', label: 'Wspólny zakup HP', value: row => row.purchaseHash || '' },
+  { key: 'purchaseHash', label: 'Zakup klienta HP', value: row => row.purchaseHash || row.purchaseKey || '' },
+  {
+    key: 'purchaseTotalMinor',
+    label: 'Wartość całego zakupu HP (raz)',
+    oncePer: 'purchase',
+    value: row => (row.purchaseTotalMinor == null ? '' : formatPrice(row.purchaseTotalMinor)),
+  },
+  {
+    key: 'purchasePaidMinor',
+    label: 'Wpłata całego zakupu HP (raz)',
+    oncePer: 'purchase',
+    value: row => (row.purchasePaidMinor == null ? '' : formatPrice(row.purchasePaidMinor)),
+  },
+  { key: 'paymentState', label: 'Status wpłaty', value: row => paymentStateLabel(row.paymentState) },
 ];
 
 export const SALES_CSV_COLUMNS = [...SALES_COLUMNS,
@@ -165,11 +182,16 @@ export const SALES_CSV_COLUMNS = [...SALES_COLUMNS,
   { key: 'refundedTicketQuantity', label: 'Bilety ze zwróconą płatnością', value: row => row.refundedTicketQuantity },
   { key: 'refundedValue', label: 'Zakończone zwroty klientowi', value: row => (row.refundedValue == null ? '' : formatPrice(row.refundedValue)) },
   { key: 'providerOrderValue', label: 'Kwota B2B przed zwrotami (PLN)', value: row => (row.providerOrderValue == null ? '' : String(row.providerOrderValue).replace('.', ',')) },
+  { key: 'purchaseKey', label: 'Klucz zakupu', value: row => purchaseKey(row) },
+  { key: 'purchaseType', label: 'Tryb zakupu', value: row => row.purchaseType || 'LEGACY' },
+  { key: 'purchaseState', label: 'Status zakupu', value: row => row.purchaseState || '' },
+  { key: 'purchasePaidAt', label: 'Data wpłaty', value: row => formatDateTime(row.purchasePaidAt) },
+  { key: 'paymentScope', label: 'Zakres danych wpłaty', value: row => row.paymentScope || 'LEGACY_UNKNOWN' },
 ];
 const CSV_COLUMN_KEYS = SALES_CSV_COLUMNS.map(column => column.key);
 
 const SALES_COLUMN_WIDTHS = [90, 165, 190, 280, 260, 185, 120, 185, 185, 185, 230, 195,
-  185, 160, 310, 210, 340];
+  185, 160, 310, 210, 340, 230, 230, 210, 340];
 
 const reportInputProps = {
   style: { height: 32, marginTop: 16 },
@@ -641,6 +663,21 @@ export class SalesReport extends React.Component {
         </select>
       );
     }
+    if (column.key === 'paymentState') {
+      return (
+        <select
+          aria-label="Filtr: Status wpłaty"
+          value={columnFilters.paymentState || ''}
+          onChange={this.handleColumnFilterChange('paymentState')}
+          style={{ ...columnInputStyle, appearance: 'auto', cursor: 'pointer' }}
+        >
+          <option value="">Wszystkie</option>
+          {Object.keys(PAYMENT_STATES).map(key => (
+            <option key={key} value={key}>{PAYMENT_STATES[key]}</option>
+          ))}
+        </select>
+      );
+    }
     if (column.key === 'purchaseDate') {
       return (
         <span style={{
@@ -651,7 +688,7 @@ export class SalesReport extends React.Component {
         </span>
       );
     }
-    if (['eventDate', 'ticketPrice', 'orderValue'].includes(column.key)) {
+    if (['eventDate', 'ticketPrice', 'orderValue', 'purchaseTotalMinor', 'purchasePaidMinor'].includes(column.key)) {
       const isDate = column.key === 'eventDate';
       const fields = isDate
         ? [['eventDateFrom', 'Od'], ['eventDateTo', 'Do']]
@@ -717,6 +754,8 @@ export class SalesReport extends React.Component {
     const filteredSales = this.getFilteredSales();
     const hasColumnFilters = Object.values(columnFilters).some(value => value.trim());
     const filterError = getSalesFilterError(columnFilters);
+    const summary = summarizeSales(filteredSales);
+    const displayedPurchases = new Set();
 
     const headerCellStyle = {
       textAlign: 'left',
@@ -739,6 +778,28 @@ export class SalesReport extends React.Component {
           overflow: 'hidden',
         }}
       >
+        <div aria-label="Podsumowanie raportu" style={{ padding: 12 }}>
+          <Typography>
+            {`Zakupy: ${summary.purchases} · Zamówienia dostawców: ${summary.supplierOrders}`}
+          </Typography>
+          <Typography>
+            {`Bilety w raporcie: ${summary.tickets} · Wartość pozycji: ${formatPrice(summary.lineValue)}`}
+          </Typography>
+          <Typography>
+            {`Zakończone zwroty widocznych pozycji: ${formatPrice(summary.refunded)}`}
+          </Typography>
+          <Typography>
+            {`Znane wpłaty całych powiązanych zakupów: ${summary.unknownPayments > 0
+              && summary.unknownPayments === summary.purchases ? 'brak danych' : formatPrice(summary.recordedPayments)}`}
+          </Typography>
+          {summary.unknownPayments > 0 && (
+            <Typography>{`Zakupy bez pełnych danych o wpłacie: ${summary.unknownPayments}.`}</Typography>
+          )}
+          <Typography>
+            Wpłata dotyczy całego zakupu, także pozycji spoza wybranego filtra.
+            Kwoty zakupów i wpłat w CSV podajemy raz na zakup; wartość zamówienia raz na zamówienie.
+          </Typography>
+        </div>
         <div style={{
           maxHeight: 600,
           overflowY: 'auto',
@@ -776,59 +837,74 @@ export class SalesReport extends React.Component {
             </thead>
 
             <tbody>
-              {filteredSales.map((row, index) => (
-                <tr
+              {filteredSales.map((row, index) => {
+                const key = purchaseKey(row);
+                const firstPurchase = !displayedPurchases.has(key);
+                displayedPurchases.add(key);
+                return (
+                  <tr
                   // Legacy responses do not always include an order-entry ID.
                   // eslint-disable-next-line react/no-array-index-key
-                  key={row.orderEntryId || `${row.bookingId}-${index}`}
-                  style={{ borderTop: '1px solid #e0e0e0' }}
-                >
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{row.bookingId}</td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{formatDateTime(row.purchaseDate)}</td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{formatDateOnly(row.eventDate)}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.sightEventName || '-'}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.objectName || '-'}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.ticketName || '-'}</td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    {row.ticketQuantity == null ? '-' : row.ticketQuantity}
-                  </td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    {row.ticketPrice == null ? '-' : formatPrice(row.ticketPrice)}
-                  </td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    {row.orderValue == null ? '-' : formatPrice(row.orderValue)}
-                  </td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.customerName || '-'}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.customerEmail || '-'}</td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    {STATUS_MAP[row.status] || row.status || '-'}
-                  </td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>
-                    {row.ticketProviderName || row.ticketProviderCode || 'Nie ustalono'}
-                  </td>
-                  <td style={{ padding: '10px 12px' }}>{environmentLabel(row.providerEnvironment)}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'anywhere' }}>{row.providerOrderRef || '-'}</td>
-                  <td style={{ padding: '10px 12px' }}>{providerStateLabel(row.providerState) || '-'}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'anywhere' }}>{row.purchaseHash || '-'}</td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    <Button
-                      disabled={!this.canResend(row.status)}
-                      onClick={() => this.resend(store, row.hash)}
-                      style={{ fontSize: 12 }}
-                    >
+                    key={row.orderEntryId || `${row.bookingId}-${index}`}
+                    style={{ borderTop: '1px solid #e0e0e0' }}
+                  >
+                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{row.bookingId}</td>
+                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{formatDateTime(row.purchaseDate)}</td>
+                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{formatDateOnly(row.eventDate)}</td>
+                    <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.sightEventName || '-'}</td>
+                    <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.objectName || '-'}</td>
+                    <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.ticketName || '-'}</td>
+                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
+                      {row.ticketQuantity == null ? '-' : row.ticketQuantity}
+                    </td>
+                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
+                      {row.ticketPrice == null ? '-' : formatPrice(row.ticketPrice)}
+                    </td>
+                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
+                      {row.orderValue == null ? '-' : formatPrice(row.orderValue)}
+                    </td>
+                    <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.customerName || '-'}</td>
+                    <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.customerEmail || '-'}</td>
+                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
+                      {STATUS_MAP[row.status] || row.status || '-'}
+                    </td>
+                    <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>
+                      {row.ticketProviderName || row.ticketProviderCode || 'Nie ustalono'}
+                    </td>
+                    <td style={{ padding: '10px 12px' }}>{environmentLabel(row.providerEnvironment)}</td>
+                    <td style={{ padding: '10px 12px', overflowWrap: 'anywhere' }}>{row.providerOrderRef || '-'}</td>
+                    <td style={{ padding: '10px 12px' }}>{providerStateLabel(row.providerState) || '-'}</td>
+                    <td style={{ padding: '10px 12px', overflowWrap: 'anywhere' }} title={key}>
+                      {row.purchaseHash || (row.purchaseType === 'SHARED'
+                        ? `Zakup ${key.slice(9, 21)}…` : `Zamówienie ${row.bookingId}`)}
+                    </td>
+                    <td style={{ padding: '10px 12px' }}>
+                      {firstPurchase && row.purchaseTotalMinor != null ? formatPrice(row.purchaseTotalMinor) : '—'}
+                    </td>
+                    <td style={{ padding: '10px 12px' }}>
+                      {firstPurchase && row.purchasePaidMinor != null ? formatPrice(row.purchasePaidMinor) : '—'}
+                    </td>
+                    <td style={{ padding: '10px 12px' }}>{paymentStateLabel(row.paymentState)}</td>
+                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
+                      <Button
+                        disabled={!this.canResend(row.status)}
+                        onClick={() => this.resend(store, row.hash)}
+                        style={{ fontSize: 12 }}
+                      >
                     WYŚLIJ PONOWNIE
-                    </Button>
-                    <Button
-                      color="secondary"
-                      disabled={!this.canResend(row.status)}
-                      onClick={() => this.openEmailDialog(row)}
-                      style={{ fontSize: 12 }}
-                    >
+                      </Button>
+                      <Button
+                        color="secondary"
+                        disabled={!this.canResend(row.status)}
+                        onClick={() => this.openEmailDialog(row)}
+                        style={{ fontSize: 12 }}
+                      >
                     WYŚLIJ NA NOWY EMAIL
-                    </Button>
-                  </td>
-                </tr>
-              ))}
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
               {!filteredSales.length && (
               <tr>
                 <td colSpan={SALES_COLUMNS.length + 1} style={{ padding: 24, textAlign: 'center' }}>

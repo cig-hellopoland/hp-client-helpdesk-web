@@ -41,6 +41,12 @@ export const getSalesFilterError = (filters) => {
   if (orderMin && orderMax && priceInGrosze(orderMin) > priceInGrosze(orderMax)) {
     return 'Minimalna wartość zamówienia nie może być większa od maksymalnej.';
   }
+  const invalidPurchaseAmount = ['purchaseTotalMinor', 'purchasePaidMinor'].some((key) => {
+    const low = text(filters[`${key}Min`]); const high = text(filters[`${key}Max`]);
+    return [low, high].some(value => value && !/^\d+([.,]\d{1,2})?$/.test(value))
+        || (low && high && priceInGrosze(low) > priceInGrosze(high));
+  });
+  if (invalidPurchaseAmount) return 'Podaj poprawny zakres kwoty zakupu lub wpłaty w złotych.';
   if ([from, to].some(value => value && (
     !/^\d{4}-\d{2}-\d{2}$/.test(value) || dateKey(`${value}T00:00:00`) !== value
   ))) {
@@ -62,7 +68,7 @@ export const filterSales = (sales, filters) => {
   const max = text(filters.ticketPriceMax);
   const orderMin = text(filters.orderValueMin);
   const orderMax = text(filters.orderValueMax);
-  const textKeys = ['sightEventName', 'objectName', 'ticketName', 'customerName', 'customerEmail', 'providerOrderRef', 'purchaseHash'];
+  const textKeys = ['sightEventName', 'objectName', 'ticketName', 'customerName', 'customerEmail', 'providerOrderRef'];
 
   return sales.filter((row) => {
     if (id && String(row.bookingId) !== id) return false;
@@ -71,6 +77,15 @@ export const filterSales = (sales, filters) => {
     }
     if (filters.status && row.status !== filters.status) return false;
     if (filters.providerState && row.providerState !== filters.providerState) return false;
+    if (filters.paymentState && row.paymentState !== filters.paymentState) return false;
+    if (!normalizeSearchValue([row.purchaseHash, row.purchaseKey].filter(Boolean).join(' '))
+      .includes(normalizeSearchValue(filters.purchaseHash).trim())) return false;
+    const outsidePurchaseAmount = ['purchaseTotalMinor', 'purchasePaidMinor'].some((key) => {
+      const low = text(filters[`${key}Min`]); const high = text(filters[`${key}Max`]);
+      return (low || high) && (row[key] == null || !Number.isSafeInteger(row[key])
+          || (low && row[key] < priceInGrosze(low)) || (high && row[key] > priceInGrosze(high)));
+    });
+    if (outsidePurchaseAmount) return false;
     if (from || to) {
       const date = dateKey(row.eventDate);
       if (!date || (from && date < from) || (to && date > to)) return false;

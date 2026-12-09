@@ -1,3 +1,5 @@
+import { purchaseKey } from './salesPurchases';
+
 export const CSV_COLUMNS_STORAGE_KEY = 'hp.helpdesk.sales.csvColumns.v1';
 
 export const selectCsvColumns = (columns, selectedKeys) => (
@@ -9,9 +11,20 @@ const escapeCsvValue = value => `"${String(value == null ? '' : value).replace(/
 export const buildSalesCsv = (sales, columns, selectedKeys) => {
   const selectedColumns = selectCsvColumns(columns, selectedKeys);
   if (!selectedColumns.length) return '';
+  const purchases = new Set(); const orders = new Set();
   return [
     selectedColumns.map(column => column.label),
-    ...sales.map(row => selectedColumns.map(column => column.value(row))),
+    ...sales.map((row) => {
+      const purchase = purchaseKey(row);
+      const order = row.bookingId == null ? row.hash : row.bookingId;
+      const values = selectedColumns.map((column) => {
+        if (column.oncePer === 'purchase' && purchases.has(purchase)) return '';
+        if (column.oncePer === 'order' && orders.has(order)) return '';
+        return column.value(row);
+      });
+      purchases.add(purchase); orders.add(order);
+      return values;
+    }),
   ].map(row => row.map(escapeCsvValue).join(';')).join('\r\n');
 };
 

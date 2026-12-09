@@ -12,6 +12,11 @@
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.
 
+## 1.6.19 — 2026-12-09
+
+* Count customer purchases separately from supplier orders and ticket lines. Display purchase value, recorded payment and payment state with explicit historical/scoped unknowns; show totals for the current filters without multiplying a shared payment.
+* Export purchase/payment totals once per purchase and supplier order value once per order, after filtering. Preserve existing CSV column preferences and provider/refund fields. Requires backend 2.0.20.41 and the existing shared purchase migration; see `docs/2026-12-09-raporty-wspolnego-zakupu.md`.
+
 ## 1.6.18 — 2026-12-08
 
 * Show one HP purchase and payment with per-supplier fulfilment and links to existing ticket/refund tools. Reconcile only committed child states after operator review, without another reservation, charge or settlement.

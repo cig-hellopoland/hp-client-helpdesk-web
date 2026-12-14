@@ -32,6 +32,16 @@ const props = () => ({
   language: 'pl',
 });
 
+it('keeps an existing partner without commission distinct from an explicit zero', () => {
+  const callbacks = props();
+  const view = render(<PartnerCompanyForm {...callbacks} initialValues={{ ...partner, commission: undefined }} />);
+  const rate = () => view.container.querySelector('input[name="commission"]').value;
+  expect(rate()).toBe('');
+  view.rerender(<PartnerCompanyForm {...callbacks} initialValues={{ ...partner, commission: 0 }} />);
+  expect(rate()).toBe('0');
+  expect(callbacks.updateItem).not.toHaveBeenCalled();
+});
+
 it('saves the new email in one update and completes without the legacy password reset', async () => {
   const callbacks = props();
   const legacyReset = jest.fn();

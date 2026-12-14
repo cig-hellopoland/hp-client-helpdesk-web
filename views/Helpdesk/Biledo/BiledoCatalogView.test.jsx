@@ -27,6 +27,18 @@ function fixture(terms) {
     [`${api}/terms/t1/prices`]: [{ uuid: 'c1', name: 'Bilet normalny', price: 45 }],
   };
   const get = jest.fn((path) => {
+    if (path.endsWith('/offers/723/variants')) {
+      return Promise.resolve({
+        data: [{
+          ticketRef: 'saved-13',
+          entryAt: '2026-12-13T15:00:00Z',
+          name: 'Bilet ulgowy',
+          priceMinor: 1100,
+          enabled: false,
+          published: false,
+        }],
+      });
+    }
     if (path.includes('/matches')) {
       const candidates = path.includes('/venues/')
         ? [{ id: 22, name: 'Obiekt HP', selectable: true }]
@@ -89,6 +101,27 @@ async function reachDraft(view) {
   fireEvent.click(view.getByText('Dalej: zapis i publikacja'));
   await waitForElement(() => view.getByText('Nie znaleziono podobnych rekordów w HP.'));
 }
+
+test('saved ticket replaces the wizard date and tariff only during edit', async () => {
+  const { view, put } = fixture();
+  await reachDraft(view);
+  const summary = view.container.querySelector('aside[aria-label="Podsumowanie importu"]');
+  expect(summary.textContent).toContain('Bilet normalny');
+  fireEvent.change(view.getByLabelText('ID istniejącej oferty Biledo (opcjonalne)'), { target: { value: '723' } });
+  fireEvent.click(view.getByText('Wczytaj zapisane warianty'));
+  fireEvent.click(await waitForElement(() => view.getByText(/Bilet ulgowy ·/)));
+  expect(summary.textContent).toContain('723');
+  expect(summary.textContent).toMatch(/13\.12\.2026.*16:00/);
+  expect(summary.textContent).toContain('Bilet ulgowy');
+  expect(summary.textContent).not.toContain('Bilet normalny');
+  expect(view.getByText(/Bilet ulgowy · .*HP 723/)).toBeTruthy();
+  fireEvent.submit(view.getByText('Zapisz ustawienia').closest('form'));
+  await waitForElement(() => view.getByText('Zapisano ustawienia wariantu.'));
+  expect(put).toHaveBeenCalledWith('/integrations/biledo/offers/723/variants/saved-13', { retailPriceMinor: 1100, enabled: false });
+  fireEvent.click(view.getByText('Wstecz'));
+  expect(summary.textContent).toContain('Bilet normalny');
+  expect(summary.textContent).not.toContain('Bilet ulgowy');
+});
 
 test('guides partner and venue linking before an explicit draft save without auto publication', async () => {
   const {

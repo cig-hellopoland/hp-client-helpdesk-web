@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* 1.6.24 — W formularzu wysyłki biletów dodałem do podpowiedzi „ID zamówienia dostawcy” zgodnie z nazwą kolumny w raporcie. Wyszukiwanie tego numeru wymaga HP 2.0.20.53.
+
+* 1.6.23 — W formularzu „Wyślij email z produktami” dodałem wyszukiwanie po numerze zamówienia, numerze TPay lub ID zakupu HP i osobną wysyłkę wybranych zamówień do kupującego. Wymaga HP 2.0.20.52.
+
 * Show refund email status and send time, require an explicit operator decision before retrying uncertain delivery, and expose manual refresh alongside the ten-minute backend refund schedule. Requires the HP refund delivery migration and backend update.
 
 * Add existing HP record suggestions before Biledo imports, explicit creation after duplicate review and disabled selection of incompatible owners or ticket suppliers.
@@ -11,6 +15,19 @@
 * Keep the sidebar at 240 px and resolve Material UI imports to one installation so menu items keep their spacing on the partner creation page.
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.
+
+## 1.6.22 — 2026-12-13
+
+* Show “Nie ustawiono” for a missing partner commission, keep explicit zero visible and put missing rates last in both sort directions. Leave the commission field blank when editing a partner without a rate.
+
+## 1.6.21 — 2026-12-13
+
+* Show checked entry count, last update and current phase in Biledo period import history.
+* Display the loaded ticket's actual tariff, Warsaw date, publication status and HP offer ID during manual edits. Keep the original wizard selection when returning to the previous step.
+
+## 1.6.20 — 2026-12-13
+
+* Dodałem import na okres z poziomu obiektu i Integracji Biledo, zatwierdzanie cen, kontrolę powtórzeń i aktywację wariantów.
 
 ## 1.6.19 — 2026-12-09
 

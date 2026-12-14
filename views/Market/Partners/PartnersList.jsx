@@ -39,6 +39,7 @@ import ListingFilters, {
   matchesStatusFilter,
 } from 'components/ListingFilters';
 import SortableTableHead from './components/ListingViewTable/SortableTableHead';
+import { commissionLabel, compareCommissions } from './utils/commission';
 
 const styles = theme => ({
   root: {
@@ -88,7 +89,7 @@ const tableColumns = [
   { id: 'details', label: '', sortable: false  },
 ];
 
-class PartnersList extends Component {
+export class PartnersList extends Component {
   baseURL = '/market/partners';
 
   state = {
@@ -273,6 +274,7 @@ const hasItems = baseList.length > 0;
 const filteredList = baseList.filter((partner) => {
   const matchesText = matchesSearchText([
     partner.id, partner.name, partner.p24MerchantId, partner.commission,
+    commissionLabel(partner.commission),
     partner.affiliateCode, partner.email, partner.phone,
   ], filterText);
 
@@ -296,9 +298,7 @@ const sortedList = [...filteredList].sort((a, b) => {
       bValue = b.p24MerchantId || '';
       break;
     case 'commission':
-      aValue = a.commission || 0;
-      bValue = b.commission || 0;
-      break;
+      return compareCommissions(a.commission, b.commission, order);
     case 'affiliation':
       aValue = a.affiliateCode || '';
       bValue = b.affiliateCode || '';
@@ -430,7 +430,7 @@ const extraFilters = [{
                             <CatalogProviderLabels id={partner.id} />
                           </TableCell>
                           <TableCell>{partner.p24MerchantId}</TableCell>
-                          <TableCell>{`${partner.commission} %`}</TableCell>
+                          <TableCell>{commissionLabel(partner.commission)}</TableCell>
                           <TableCell>{partner.affiliateCode}</TableCell>
                           <TableCell>
                             <Typography>{partner.email}</Typography>

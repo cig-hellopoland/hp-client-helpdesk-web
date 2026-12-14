@@ -13,6 +13,7 @@ import { selectors as profileSelectors } from 'redux/profile';
 import SalesExport from './components/SalesExport';
 import PromotedSightEvents from './components/PromotedSightEvents';
 import MailingForm from './components/MailingForm';
+import TicketLookupContainer from './components/MailingForm/TicketLookup';
 import SalesReport from './components/SalesReport';
 
 const styles = {
@@ -67,7 +68,8 @@ const Home = ({ classes, profile }) => {
             <Typography variant="h6" gutterBottom>
               Wyślij email z produktami
             </Typography>
-            <MailingForm />
+            {roles.some(role => ['ADMIN', 'ROOT', 'HELPDESK_SUPPORT'].includes(role))
+              ? <TicketLookupContainer /> : <MailingForm />}
           </Grid>
         </Grid>
 

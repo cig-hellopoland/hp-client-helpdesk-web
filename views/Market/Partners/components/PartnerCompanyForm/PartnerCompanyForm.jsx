@@ -28,6 +28,7 @@ import { DEFAULT_LANGUAGE } from 'utils/translations';
 import GridItem from 'components/GridItem';
 import VoivodeshipSelect, { POLISH_VOIVODESHIPS } from 'components/VoivodeshipSelect';
 import getPartnerErrorMessage from '../../utils/partnerErrorMessage';
+import { commissionValue } from '../../utils/commission';
 import config from '../../../../../config';
 
 const commonProps = {
@@ -158,6 +159,8 @@ export class PartnerCompanyForm extends Component {
     } = initialValues || {};
     const contactPerson = initialContactPerson || {};
     const location = initialLocation || {};
+    const rate = commissionValue(details.commission);
+    const defaultRate = details.id ? '' : 0;
 
     return {
       id: details.id || '',
@@ -168,10 +171,7 @@ export class PartnerCompanyForm extends Component {
         details.businessType != null && details.businessType !== ''
           ? Number(details.businessType)
           : '',
-      commission:
-        details.commission != null && details.commission !== ''
-          ? Number(details.commission)
-          : 0,
+      commission: rate === null ? defaultRate : rate,
       contactPerson: {
         email: contactPerson.email || '',
         name: contactPerson.name || '',

@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { ReactReduxContext } from 'react-redux';
+import { ReactReduxContext, connect } from 'react-redux';
+import { selectors as profileSelectors } from 'redux/profile';
 import Button from '@material-ui/core/Button';
 import Typography from '@material-ui/core/Typography';
 
@@ -129,6 +130,13 @@ export function CatalogProviderLabels({ id }) {
   );
 }
 
+const ImportLink = connect((state) => {
+  const profile = profileSelectors.getProfile(state);
+  return { allowed: !!(profile && profile.roles && profile.roles.some(role => ['ADMIN', 'ROOT'].includes(role))) };
+})(({ allowed, id }) => (allowed ? (
+  <Button color="primary" href={`/helpdesk/integrations/biledo?period=${id}`}>Importuj oferty z Biledo</Button>
+) : null));
+
 export function CatalogProviderDetails({ kind, id }) {
   if (!validId(id)) return null;
   return (
@@ -140,6 +148,12 @@ export function CatalogProviderDetails({ kind, id }) {
         }}
       >
         <CatalogProviderLabels id={id} />
+        {kind === 'sights' && (
+          <CatalogProviderRecord>
+            {({ records }) => (records[id] && records[id].providers.some(p => p.code === 'BILEDO')
+              ? <ImportLink id={id} /> : null)}
+          </CatalogProviderRecord>
+        )}
         {kind !== 'offers' && (
           <Typography variant="caption" component="div">
             Rekord HP. Powiązania obejmują przypisane systemy i dostawców jego ofert.

@@ -21,6 +21,7 @@ import BiledoLinkForm from './BiledoLinkForm';
 import BiledoOrderPanel from './BiledoOrderPanel';
 import SharedPurchasePanel from './SharedPurchasePanel';
 import BiledoBulkImport from './BiledoBulkImport';
+import BiledoPeriods from './BiledoPeriods';
 
 const api = '/integrations/biledo';
 const dateTime = new Intl.DateTimeFormat('pl-PL', {
@@ -47,6 +48,8 @@ const initialState = {
   ordersOpened: false,
   busy: false,
   saved: false,
+  editing: null,
+  draftRevision: 0,
 };
 const styles = theme => ({
   root: { maxWidth: 1440, margin: '0 auto', paddingBottom: 24 },
@@ -87,6 +90,10 @@ function priceLabel(item) {
 class BiledoCatalogView extends React.Component {
   state = { ...initialState };
 
+  componentDidMount() {
+    if (new URLSearchParams(window.location.search).has('period')) this.setState({ tab: 3 });
+  }
+
   setBusy = busy => this.setState({ busy });
 
   rememberLink = (item, field) => this.setState(previous => ({
@@ -95,6 +102,15 @@ class BiledoCatalogView extends React.Component {
   }));
 
   refreshLinks = () => this.setState(previous => ({ linkRevision: previous.linkRevision + 1 }));
+
+  goToStep = (step) => {
+    this.setState(previous => ({
+      step,
+      ...(previous.editing && step !== 3 ? {
+        editing: null, saved: false, draftRevision: previous.draftRevision + 1,
+      } : {}),
+    }));
+  };
 
   selectPartner = (item) => {
     const {
@@ -147,7 +163,7 @@ class BiledoCatalogView extends React.Component {
     const { profile, classes } = this.props;
     const {
       partner, venue, linkedPartner, linkedSight, event, term, variant,
-      step, tab, ordersOpened, busy, saved, linkRevision, linkedOffer,
+      step, tab, ordersOpened, busy, saved, linkRevision, linkedOffer, editing, draftRevision,
     } = this.state;
     const roles = (profile && profile.roles) || [];
     const allowed = roles.some(role => role === 'ADMIN' || role === 'ROOT');
@@ -159,7 +175,12 @@ class BiledoCatalogView extends React.Component {
     const ready = [!!linkedPartner, !!linkedSight, !!variant][step];
     const completed = [!!linkedPartner, !!linkedSight, !!variant, saved];
     const blocked = ['Najpierw powiąż wybranego partnera z rekordem HP.', 'Najpierw powiąż wybrany obiekt z rekordem HP.', 'Wybierz wydarzenie, dostępny termin i wariant biletu.'][step];
-    const summary = [
+    const selected = step === 3 && saved && editing;
+    const summary = selected ? [
+      ['Oferta HP', { name: String(selected.offerId) }],
+      ['Termin', { name: formatDateTime(selected.selected.entryAt) }],
+      ['Bilet', selected.selected],
+    ] : [
       ['Partner', partner, linkedPartner], ['Obiekt', venue, linkedSight],
       ['Wydarzenie', event, linkedOffer],
       ['Termin', term && { name: formatDateTime(term.start) }],
@@ -191,9 +212,18 @@ class BiledoCatalogView extends React.Component {
                 <Tab id="biledo-import-tab" aria-controls="biledo-import-panel" label="Import ofert" disabled={busy} />
                 <Tab id="biledo-orders-tab" aria-controls="biledo-orders-panel" label="Zamówienia i zwroty" disabled={busy} />
                 <Tab id="biledo-bulk-tab" aria-controls="biledo-bulk-panel" label="Import zbiorczy i uzupełnianie" disabled={busy} />
+                <Tab id="biledo-period-tab" aria-controls="biledo-period-panel" label="Import na okres" disabled={busy} />
               </Tabs>
+              <div id="biledo-period-panel" role="tabpanel" aria-labelledby="biledo-period-tab" hidden={tab !== 3}>
+                {tab === 3 && <BiledoPeriods />}
+              </div>
               <div id="biledo-orders-panel" role="tabpanel" aria-labelledby="biledo-orders-tab" hidden={tab !== 1}>
-                {ordersOpened && <React.Fragment><SharedPurchasePanel /><BiledoOrderPanel /></React.Fragment>}
+                {ordersOpened && (
+                <React.Fragment>
+                  <SharedPurchasePanel />
+                  <BiledoOrderPanel />
+                </React.Fragment>
+                )}
               </div>
               <div id="biledo-bulk-panel" role="tabpanel" aria-labelledby="biledo-bulk-tab" hidden={tab !== 2}>
                 {tab === 2 && (
@@ -248,7 +278,7 @@ class BiledoCatalogView extends React.Component {
                       <Step key={item.title} completed={completed[index]}>
                         <StepButton
                           disabled={busy || index > reachable}
-                          onClick={() => this.setState({ step: index })}
+                          onClick={() => this.goToStep(index)}
                           aria-current={step === index ? 'step' : undefined}
                         >
                           {item.title}
@@ -408,7 +438,9 @@ class BiledoCatalogView extends React.Component {
                             secondary={priceLabel}
                             paged={false}
                             selected={variant && variant.uuid}
-                            onSelect={item => this.setState({ variant: item, saved: false })}
+                            onSelect={item => this.setState({
+                              variant: item, saved: false, editing: null,
+                            })}
                             disabled={busy}
                           />
                         )}
@@ -417,7 +449,7 @@ class BiledoCatalogView extends React.Component {
                     {variant && linkedSight && (
                       <div hidden={step !== 3}>
                         <BiledoDraftForm
-                          key={`${term.uuid}/${variant.uuid}/${linkedSight.id}`}
+                          key={`${term.uuid}/${variant.uuid}/${linkedSight.id}/${draftRevision}`}
                           partner={partner}
                           event={event}
                           term={term}
@@ -426,8 +458,10 @@ class BiledoCatalogView extends React.Component {
                           onBusyChange={this.setBusy}
                           onLinkedOffer={item => this.rememberLink(item, 'linkedOffer')}
                           onSaved={(result) => {
-                            this.rememberLink({ id: result.offerId, name: event.name }, 'linkedOffer');
-                            this.setState({ saved: true });
+                            if (!result.selected) this.rememberLink({ id: result.offerId, name: event.name }, 'linkedOffer');
+                            this.setState({
+                              saved: true, editing: result.selected ? result : null,
+                            });
                           }}
                         />
                       </div>
@@ -440,7 +474,7 @@ class BiledoCatalogView extends React.Component {
                     <div className={classes.footer}>
                       <Button
                         disabled={busy || step === 0}
-                        onClick={() => this.setState({ step: step - 1 })}
+                        onClick={() => this.goToStep(step - 1)}
                       >
                         Wstecz
                       </Button>

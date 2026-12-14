@@ -183,7 +183,8 @@ class BiledoDraftForm extends React.Component {
   selectExisting = (option) => {
     const { offerId } = this.state;
     this.setState({
-      result: { offerId, ticketRef: option.ticketRef },
+      result: { offerId, ticketRef: option.ticketRef, selected: option },
+      published: typeof option.published === 'boolean' ? option.published : null,
       price: (option.priceMinor / 100).toFixed(2),
       enabled: option.enabled,
       saved: option.syncStatus ? `Synchronizacja ${option.syncStatus} · ${option.checkedAt || ''}` : null,
@@ -215,6 +216,7 @@ class BiledoDraftForm extends React.Component {
       sightId, sight, offerId, name, price, busy, error, result,
       enabled, saved, variants, placeChoice, reviewToken, published, matchedOffer,
     } = this.state;
+    const selected = result && result.selected;
     const validSightId = /^[1-9]\d*$/.test(sightId) && Number.isSafeInteger(Number(sightId));
     const validOfferId = /^[1-9]\d*$/.test(offerId) && Number.isSafeInteger(Number(offerId));
     const canSave = sight && priceInMinor(price) && name.trim() && name.trim().length <= 255
@@ -236,30 +238,38 @@ class BiledoDraftForm extends React.Component {
           padding: 20, marginBottom: 16, boxShadow: 'none', border: '1px solid #dce4e4',
         }}
       >
-        <Typography variant="h6" component="h2" gutterBottom>4. Zapisz ofertę roboczą w HP</Typography>
-        <Typography gutterBottom>{variant.name || 'Wybrany wariant Biledo'}</Typography>
-        <Typography variant="caption" component="div" style={{ marginBottom: 12 }}>
-          {typeof sourceEvent.desc === 'string' && sourceEvent.desc.trim()
-            ? 'Opis Biledo pobierzemy przy tworzeniu nowej oferty. Istniejący opis HP pozostanie zachowany.'
-            : 'Biledo nie przekazuje opisu tego wydarzenia. Opis możesz uzupełnić w edycji oferty HP.'}
-        </Typography>
-        {variant.choices && variant.choices.length > 0 && (
-          <TextField
-            select
-            id="biledo-place-choice"
-            fullWidth
-            label="Grupa miejsc Biledo"
-            SelectProps={{ native: true }}
-            value={placeChoice}
-            onChange={event => this.setState({ placeChoice: event.target.value })}
-            disabled={busy || !!result}
-          >
-            {variant.choices.map((choice, index) => (
-              <option key={`${choice.group}/${choice.place || ''}`} value={String(index)}>
-                {choice.label}
-              </option>
-            ))}
-          </TextField>
+        <Typography variant="h6" component="h2" gutterBottom>{selected ? '4. Edytuj zapisany wariant' : '4. Zapisz ofertę roboczą w HP'}</Typography>
+        {selected ? (
+          <Typography gutterBottom>
+            {`${selected.name} · ${new Date(selected.entryAt).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' })} · HP ${result.offerId}`}
+          </Typography>
+        ) : (
+          <React.Fragment>
+            <Typography gutterBottom>{variant.name || 'Wybrany wariant Biledo'}</Typography>
+            <Typography variant="caption" component="div" style={{ marginBottom: 12 }}>
+              {typeof sourceEvent.desc === 'string' && sourceEvent.desc.trim()
+                ? 'Opis Biledo pobierzemy przy tworzeniu nowej oferty. Istniejący opis HP pozostanie zachowany.'
+                : 'Biledo nie przekazuje opisu tego wydarzenia. Opis możesz uzupełnić w edycji oferty HP.'}
+            </Typography>
+            {variant.choices && variant.choices.length > 0 && (
+            <TextField
+              select
+              id="biledo-place-choice"
+              fullWidth
+              label="Grupa miejsc Biledo"
+              SelectProps={{ native: true }}
+              value={placeChoice}
+              onChange={event => this.setState({ placeChoice: event.target.value })}
+              disabled={busy || !!result}
+            >
+              {variant.choices.map((choice, index) => (
+                <option key={`${choice.group}/${choice.place || ''}`} value={String(index)}>
+                  {choice.label}
+                </option>
+              ))}
+            </TextField>
+            )}
+          </React.Fragment>
         )}
         {!result && (
         <form onSubmit={this.submit}>
@@ -337,7 +347,7 @@ class BiledoDraftForm extends React.Component {
                 </Button>
                 {variants.map(option => (
                   <Button type="button" key={option.ticketRef} onClick={() => this.selectExisting(option)}>
-                    {`${option.name} · ${new Date(option.entryAt).toLocaleString('pl-PL')}`}
+                    {`${option.name} · ${new Date(option.entryAt).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' })}`}
                   </Button>
                 ))}
               </details>

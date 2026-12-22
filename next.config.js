@@ -27,6 +27,9 @@ const nextConfig = {
   publicRuntimeConfig: config.public,
   poweredByHeader: false,
   webpack(webpackConfig) {
+    // Components and the renderer must share the same React dispatcher, including nested dependencies.
+    webpackConfig.resolve.alias['react$'] = require.resolve('react');
+    webpackConfig.resolve.alias['react-dom$'] = require.resolve('react-dom');
     // Resolve the package entry and component subpaths to the same Material UI installation.
     webpackConfig.resolve.alias['@material-ui/core$'] = materialUiEntry;
     webpackConfig.resolve.alias['@material-ui/core'] = path.dirname(materialUiEntry);

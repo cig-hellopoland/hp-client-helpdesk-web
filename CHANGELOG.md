@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.6.35 — 2026-12-22
+
+- Dodałem panel bonów, podgląd wersji, zarządzanie szkicami, wybór atrakcji i raporty.
+- Na Dashboardzie rozdzieliłem sekcje. Raport grupuje bilety według zamówienia. Można osobno ustawić kolumny tabeli i CSV.
+- Wydanie dla HP 2.0.20.62 zachowuje dotychczasową wysyłkę biletów z panelu. Schemat konfiguracji pozostaje bez zmian.
+
 * Keep the sidebar at 240 px and resolve Material UI imports to one installation so menu items keep their spacing on the partner creation page.
 * Keep Material UI styles consistent between server rendering and the browser so offer switches render correctly after a direct page load. Fix the coordinate input pattern in offer and attraction forms.
 * Save partner email changes through the regular partner update API, which synchronizes HP and HT; remove the automatic second request that reset the partner password and could fail after company data had already been saved.

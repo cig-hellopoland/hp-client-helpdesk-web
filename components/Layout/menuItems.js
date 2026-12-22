@@ -1,4 +1,5 @@
 import CategoryIcon from '@material-ui/icons/Category';
+import CardGiftcardIcon from '@material-ui/icons/CardGiftcard';
 import DashboardIcon from '@material-ui/icons/Dashboard';
 import DomainIcon from '@material-ui/icons/Domain';
 import LocalPlayIcon from '@material-ui/icons/LocalPlay';
@@ -36,6 +37,9 @@ export default [
   },
   {
     label: 'Helpdesk',
+  },
+  {
+    label: 'Bony podarunkowe', href: '/helpdesk/gift-vouchers', Icon: CardGiftcardIcon, roles: ['ADMIN', 'ROOT'],
   },
   {
     label: 'Promocje', href: '/helpdesk/promotions', Icon: LocalOfferIcon, roles: ['ADMIN', 'ROOT'],

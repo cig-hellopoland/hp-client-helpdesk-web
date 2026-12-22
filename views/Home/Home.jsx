@@ -2,7 +2,6 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { compose } from 'redux';
 import { connect } from 'react-redux';
-import Grid from '@material-ui/core/Grid';
 import Button from '@material-ui/core/Button';
 import withStyles from '@material-ui/core/styles/withStyles';
 import Typography from '@material-ui/core/Typography';
@@ -18,14 +17,28 @@ import SalesReport from './components/SalesReport';
 const styles = {
   content: {
     padding: 16,
+    fontFamily: 'Roboto, Helvetica, Arial, sans-serif',
   },
-  item: {
-    marginBottom: 24,
+  tools: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)',
+    gap: '16px',
+    '@media (max-width: 1080px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
   },
+  panel: {
+    minWidth: 0,
+    padding: '16px 20px',
+    backgroundColor: '#fff',
+    border: '1px solid #dce3eb',
+    borderRadius: 4,
+    overflowWrap: 'anywhere',
+  },
+  fullWidth: { gridColumn: '1 / -1' },
 };
 
 const Home = ({ classes, profile }) => {
   const roles = (profile && profile.roles) || [];
+  const funding = roles.some(role => ['ADMIN', 'ROOT'].includes(role));
   const technicalOnly = roles.length === 1 && roles.includes('HELPDESK_TECHNICAL');
 
   if (technicalOnly) {
@@ -44,38 +57,26 @@ const Home = ({ classes, profile }) => {
   return (
     <Layout>
       <div className={classes.content}>
-        <Grid container spacing={3}>
-          <Grid item xs={12} md={4}>
-            <Grid container direction="column">
-              <Grid item className={classes.item}>
-                <Typography variant="h6" gutterBottom>
-                  Statystyki sprzedaży
-                </Typography>
-                <SalesExport />
-              </Grid>
-
-              <Grid item className={classes.item}>
-                <Typography variant="h6" gutterBottom>
-                  Promowane oferty
-                </Typography>
-                <PromotedSightEvents />
-              </Grid>
-            </Grid>
-          </Grid>
-
-          <Grid item xs={12} md={4}>
-            <Typography variant="h6" gutterBottom>
+        <div className={classes.tools}>
+          <section className={classes.panel} aria-labelledby="dashboard-statistics">
+            <Typography id="dashboard-statistics" variant="h6" component="h2" gutterBottom>
+              Statystyki sprzedaży
+            </Typography>
+            <SalesExport funding={funding} />
+          </section>
+          <section className={classes.panel} aria-labelledby="dashboard-mail">
+            <Typography id="dashboard-mail" variant="h6" component="h2" gutterBottom>
               Wyślij email z produktami
             </Typography>
             <MailingForm />
-          </Grid>
-        </Grid>
-
-        <Grid container spacing={3}>
-          <Grid item xs={12}>
-            <SalesReport />
-          </Grid>
-        </Grid>
+          </section>
+          <section className={`${classes.panel} ${classes.fullWidth}`} aria-labelledby="dashboard-promoted">
+            <PromotedSightEvents />
+          </section>
+          <section className={`${classes.panel} ${classes.fullWidth}`} aria-labelledby="dashboard-sales">
+            <SalesReport key={funding ? 'funding' : 'standard'} funding={funding} />
+          </section>
+        </div>
       </div>
     </Layout>
   );
@@ -93,5 +94,5 @@ const mapStateToProps = state => ({
 export default compose(
   withAuth(),
   connect(mapStateToProps),
-  withStyles(styles),
+  withStyles(styles, { name: 'HpDashboard' }),
 )(Home);

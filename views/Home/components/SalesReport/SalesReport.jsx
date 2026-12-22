@@ -1,9 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { compose } from 'redux';
 import { connect, ReactReduxContext } from 'react-redux';
 import format from 'date-fns/format';
-import withStyles from '@material-ui/core/styles/withStyles';
 import ClickAwayListener from '@material-ui/core/ClickAwayListener';
 import IconButton from '@material-ui/core/IconButton';
 import InputAdornment from '@material-ui/core/InputAdornment';
@@ -12,6 +10,8 @@ import Paper from '@material-ui/core/Paper';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
 import Button from '@material-ui/core/Button';
+import Checkbox from '@material-ui/core/Checkbox';
+import FormControlLabel from '@material-ui/core/FormControlLabel';
 import Dialog from '@material-ui/core/Dialog';
 import DialogActions from '@material-ui/core/DialogActions';
 import DialogContent from '@material-ui/core/DialogContent';
@@ -19,50 +19,44 @@ import DialogContentText from '@material-ui/core/DialogContentText';
 import DialogTitle from '@material-ui/core/DialogTitle';
 import Snackbar from '@material-ui/core/Snackbar';
 import ArrowDropDownIcon from '@material-ui/icons/ArrowDropDown';
+import ViewColumn from '@material-ui/icons/ViewColumn';
 import { actions as bookingsActions } from '@hello-poland/commons/redux/bookings';
 import formatPrice from '../../../../utils/formatPrice';
 import { filterSales, getSalesFilterError, normalizeSearchValue } from './salesFilters';
+import SalesOrders from './SalesOrders';
+import { orderColumns, loadHiddenColumns, saveHiddenColumns } from './orderColumns';
 import { buildSalesCsv, loadCsvColumns, saveCsvColumns } from './salesCsv';
+import {
+  summarizeSales, paymentStateLabel, PAYMENT_STATES,
+} from './salesPurchases';
 
-const styles = theme => ({
-  title: {
-    marginBottom: 12,
+const styles = {
+  viewColumns: {
+    fontSize: 13,
+    textTransform: 'none',
+    letterSpacing: 'normal',
+    color: '#006d65',
+    background: '#fff',
+    border: '1px solid #9dbebb',
+    borderRadius: 4,
+    padding: '4px 10px',
+    minHeight: 32,
   },
-  filters: {
+  visibleCount: {
+    fontSize: 12,
+    color: '#405c6b',
+    background: '#e9f1f3',
+    padding: '2px 6px',
+    borderRadius: 4,
+    marginLeft: 9,
+    lineHeight: '16px',
+  },
+  tableTools: {
     display: 'flex',
-    alignItems: 'flex-end',
-    marginBottom: 16,
-  },
-  filterItem: {
-    marginRight: 24,
-  },
-  partnerItem: {
-    width: 360,
-    marginRight: 24,
-  },
-  dateField: {
-    width: 170,
-  },
-  partnerField: {
-    width: 340,
-    minWidth: 340,
-  },
-  actionButton: {
-    alignSelf: 'flex-end',
-    marginBottom: 4,
-  },
-  actionText: {
-    color: '#ff1744',
-    cursor: 'pointer',
-    fontWeight: 500,
-    userSelect: 'none',
-    whiteSpace: 'nowrap',
-    paddingBottom: 8,
-    marginLeft: 8,
-  },
-  error: {
-    color: 'red',
-    marginBottom: theme.spacing.unit,
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '8px 16px',
+    marginTop: 10,
   },
   partnerDropdown: {
     left: 0,
@@ -73,20 +67,19 @@ const styles = theme => ({
     top: '100%',
     zIndex: 10,
   },
-  partnerDropdownButton: {
-    padding: 4,
-  },
   partnerMenuItem: {
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
-});
+};
 
 const STATUS_MAP = {
   CONFIRMED: 'Potwierdzony',
   CANCELLED: 'Anulowany',
   BOOKED: 'Zarezerwowany',
+  NEW: 'Nowy',
+  PROBLEM: 'Problem',
 };
 
 const getInitialFromDate = () => {
@@ -141,6 +134,7 @@ export const SALES_COLUMNS = [
   {
     key: 'orderValue',
     label: 'Wartość zamówienia',
+    oncePer: 'order',
     value: row => (row.orderValue == null ? '' : formatPrice(row.orderValue)),
   },
   { key: 'customerName', label: 'Klient', value: row => row.customerName },
@@ -148,9 +142,49 @@ export const SALES_COLUMNS = [
   { key: 'status', label: 'Status', value: row => STATUS_MAP[row.status] || row.status || '' },
 ];
 
-const CSV_COLUMN_KEYS = SALES_COLUMNS.map(column => column.key);
+const paidColumns = [
+  {
+    key: 'purchasePaidMinor',
+    label: 'Wpłata całego zakupu HP (raz)',
+    oncePer: 'purchase',
+    value: row => (row.purchasePaidMinor == null ? '' : formatPrice(row.purchasePaidMinor)),
+  },
+  { key: 'paymentState', label: 'Status wpłaty', value: row => paymentStateLabel(row.paymentState) },
+];
 
-const SALES_COLUMN_WIDTHS = [90, 165, 190, 280, 260, 185, 120, 185, 185, 185, 230, 195, 340];
+export const SALES_CSV_COLUMNS = [...SALES_COLUMNS,
+  { key: 'entryValue', label: 'Wartość pozycji przed zwrotami', value: row => (row.entryValue == null ? '' : formatPrice(row.entryValue)) },
+];
+const CSV_COLUMN_KEYS = SALES_CSV_COLUMNS.map(column => column.key);
+
+const paymentLabels = {
+  TPAY: 'Tpay', VOUCHER: 'Bon', VOUCHER_TPAY: 'Bon + Tpay', FREE: 'Bezpłatnie', UNKNOWN: 'Brak danych',
+};
+const fundingColumns = [
+  { key: 'paymentMethod', label: 'Sposób płatności', value: row => paymentLabels[row.paymentMethod] || 'Brak danych' },
+  ...[
+
+    ['voucherMinor', 'Z bonu'],
+    ['tpayMinor', 'Z Tpay'],
+    ['voucherReturnedMinor', 'Zwrot na bon'],
+    ['tpayReturnedMinor', 'Zwrot przez Tpay'],
+    ['entryAfterReturnsMinor', 'Po zwrotach'],
+  ].map(([key, label]) => ({ key, label, value: row => (row[key] == null ? '' : formatPrice(row[key])) })),
+];
+const allColumns = SALES_COLUMNS.concat(fundingColumns, paidColumns);
+const allCsvColumns = SALES_CSV_COLUMNS.map(column => (column.key === 'entryValue'
+  ? { ...column, key: 'entryValueMinor', value: row => column.value({
+    ...row, entryValue: row.entryValueMinor == null ? row.entryValue : row.entryValueMinor,
+  }) } : column)).concat(fundingColumns, paidColumns);
+const allKeys = allCsvColumns.map(column => column.key);
+const quickFilters = ['bookingId', 'customerEmail', 'status', 'paymentMethod'];
+const topFilters = ['purchaseDate'];
+const filterLayout = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(185px, 100%), 1fr))',
+  gap: '12px 18px',
+  alignItems: 'end',
+};
 
 const reportInputProps = {
   style: { height: 32, marginTop: 16 },
@@ -175,6 +209,9 @@ const columnInputStyle = {
 
 export class SalesReport extends React.Component {
   state = {
+    hiddenColumns: [],
+    viewDialogOpen: false,
+    moreFilters: false,
     fromDate: getInitialFromDate(),
     toDate: getInitialToDate(),
     partnerId: '',
@@ -183,7 +220,7 @@ export class SalesReport extends React.Component {
     partners: [],
     sales: [],
     columnFilters: {},
-    csvColumns: CSV_COLUMN_KEYS.slice(),
+    csvColumns: this.keys().slice(),
     csvColumnsDialogOpen: false,
     error: false,
     loading: false,
@@ -197,9 +234,26 @@ export class SalesReport extends React.Component {
     snackbarMessage: '',
   };
 
+  disposed = false;
+
   componentDidMount() {
-    this.setState({ csvColumns: loadCsvColumns(CSV_COLUMN_KEYS) });
+    const { store } = this.context;
+    this.fetchPartners(store);
+    this.fetchSales(store);
+    this.setState({
+      csvColumns: loadCsvColumns(this.keys()),
+      hiddenColumns: loadHiddenColumns(),
+    });
   }
+
+  componentWillUnmount() { this.disposed = true; }
+
+  setHiddenColumns = (hiddenColumns) => {
+    this.setState({ hiddenColumns });
+    saveHiddenColumns(hiddenColumns);
+  };
+
+  closeViewDialog = () => this.setState({ viewDialogOpen: false });
 
   openCsvColumnsDialog = () => {
     this.setState({ csvColumnsDialogOpen: true });
@@ -212,7 +266,7 @@ export class SalesReport extends React.Component {
   setCsvColumns = (selectedKeys) => {
     const { downloading } = this.state;
     if (downloading) return;
-    const csvColumns = CSV_COLUMN_KEYS.filter(key => selectedKeys.includes(key));
+    const csvColumns = this.keys().filter(key => selectedKeys.includes(key));
     this.setState({ csvColumns });
     saveCsvColumns(csvColumns);
   };
@@ -434,8 +488,10 @@ export class SalesReport extends React.Component {
   };
 
   downloadSalesCsv = (sales) => {
-    const { fromDate, toDate, csvColumns } = this.state;
-    const csv = buildSalesCsv(sales, SALES_COLUMNS, csvColumns);
+    const {
+      fromDate, toDate, csvColumns,
+    } = this.state;
+    const csv = buildSalesCsv(sales, this.csvColumns(), csvColumns);
     if (!csv) return;
     const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
     const objectUrl = URL.createObjectURL(blob);
@@ -502,6 +558,80 @@ export class SalesReport extends React.Component {
       });
   };
 
+  columns() {
+    const { funding } = this.props;
+    return funding ? allColumns : SALES_COLUMNS;
+  }
+
+  csvColumns() {
+    const { funding } = this.props;
+    return funding ? allCsvColumns : SALES_CSV_COLUMNS;
+  }
+
+  keys() {
+    const { funding } = this.props;
+    return funding ? allKeys : CSV_COLUMN_KEYS;
+  }
+
+  renderViewColumns() {
+    const { hiddenColumns, viewDialogOpen } = this.state;
+    const visible = orderColumns.length - hiddenColumns.length;
+    return (
+      <React.Fragment>
+        <Button
+          style={styles.viewColumns}
+          onClick={() => this.setState({ viewDialogOpen: true })}
+          aria-haspopup="dialog"
+          aria-label={`Wybierz kolumny tabeli, widoczne ${visible} z ${orderColumns.length}`}
+        >
+          <ViewColumn style={{ width: 19, height: 19, marginRight: 7 }} />
+          Wybierz kolumny
+          <span aria-hidden="true" style={styles.visibleCount}>
+            {`${visible}/${orderColumns.length}`}
+          </span>
+        </Button>
+        <Dialog
+          open={viewDialogOpen}
+          onClose={this.closeViewDialog}
+          aria-labelledby="sales-view-title"
+          fullWidth
+          maxWidth="xs"
+        >
+          <DialogTitle id="sales-view-title">Kolumny tabeli</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              Wybór zapamiętamy w tej przeglądarce. Kolumny CSV ustawisz osobno.
+            </DialogContentText>
+            <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>
+              {orderColumns.map(({ key, label, fixed }) => (
+                <FormControlLabel
+                  key={key}
+                  label={fixed ? `${label} (zawsze widoczne)` : label}
+                  disabled={!!fixed}
+                  control={(
+                    <Checkbox
+                      color="secondary"
+                      checked={!hiddenColumns.includes(key)}
+                      onChange={(event, checked) => this.setHiddenColumns(checked
+                        ? hiddenColumns.filter(value => value !== key)
+                        : [...hiddenColumns, key])}
+                    />
+                  )}
+                />
+              ))}
+            </div>
+          </DialogContent>
+          <DialogActions>
+            <Button disabled={!hiddenColumns.length} onClick={() => this.setHiddenColumns([])}>
+              Pokaż wszystkie
+            </Button>
+            <Button color="secondary" onClick={this.closeViewDialog}>Gotowe</Button>
+          </DialogActions>
+        </Dialog>
+      </React.Fragment>
+    );
+  }
+
   renderCsvColumnsDialog() {
     const { csvColumns, csvColumnsDialogOpen, downloading } = this.state;
     return (
@@ -520,8 +650,8 @@ export class SalesReport extends React.Component {
           <div style={{ display: 'flex', flexWrap: 'wrap', marginBottom: 8 }}>
             <Button
               size="small"
-              disabled={downloading || csvColumns.length === CSV_COLUMN_KEYS.length}
-              onClick={() => this.setCsvColumns(CSV_COLUMN_KEYS)}
+              disabled={downloading || csvColumns.length === this.keys().length}
+              onClick={() => this.setCsvColumns(this.keys())}
             >
               Zaznacz wszystkie
             </Button>
@@ -534,7 +664,7 @@ export class SalesReport extends React.Component {
             </Button>
           </div>
           <div role="group" aria-label="Kolumny do eksportu">
-            {SALES_COLUMNS.map(column => (
+            {this.csvColumns().map(column => (
               <label
                 key={column.key}
                 htmlFor={`sales-csv-column-${column.key}`}
@@ -559,7 +689,7 @@ export class SalesReport extends React.Component {
             style={{ fontSize: 12, marginTop: 12, color: csvColumns.length ? '#616161' : '#b71c1c' }}
           >
             {csvColumns.length
-              ? `Wybrane kolumny: ${csvColumns.length} z ${CSV_COLUMN_KEYS.length}`
+              ? `Wybrane kolumny: ${csvColumns.length} z ${this.keys().length}`
               : 'Wybierz co najmniej jedną kolumnę, aby pobrać CSV.'}
           </Typography>
         </DialogContent>
@@ -572,17 +702,22 @@ export class SalesReport extends React.Component {
 
   renderColumnFilter(column) {
     const { columnFilters } = this.state;
-    if (column.key === 'purchaseDate') {
+    if (column.key === 'paymentState') {
       return (
-        <span style={{
-          fontSize: 12, fontWeight: 400, whiteSpace: 'normal', color: '#616161',
-        }}
+        <select
+          aria-label="Filtr: Status wpłaty"
+          value={columnFilters.paymentState || ''}
+          onChange={this.handleColumnFilterChange('paymentState')}
+          style={{ ...columnInputStyle, appearance: 'auto', cursor: 'pointer' }}
         >
-          Zakres „Od–Do” nad raportem
-        </span>
+          <option value="">Wszystkie</option>
+          {Object.keys(PAYMENT_STATES).map(key => (
+            <option key={key} value={key}>{PAYMENT_STATES[key]}</option>
+          ))}
+        </select>
       );
     }
-    if (['eventDate', 'ticketPrice', 'orderValue'].includes(column.key)) {
+    if (['eventDate', 'ticketPrice', 'orderValue', 'purchaseTotalMinor', 'purchasePaidMinor'].includes(column.key)) {
       const isDate = column.key === 'eventDate';
       const fields = isDate
         ? [['eventDateFrom', 'Od'], ['eventDateTo', 'Do']]
@@ -608,6 +743,21 @@ export class SalesReport extends React.Component {
           />
         </label>
       ));
+    }
+    if (column.key === 'paymentMethod') {
+      return (
+        <select
+          aria-label="Filtr sposobu płatności"
+          value={columnFilters.paymentMethod || ''}
+          onChange={this.handleColumnFilterChange('paymentMethod')}
+          style={{ ...columnInputStyle, appearance: 'auto', cursor: 'pointer' }}
+        >
+          <option value="">Wszystkie</option>
+          {Object.keys(paymentLabels).map(key => (
+            <option key={key} value={key}>{paymentLabels[key]}</option>
+          ))}
+        </select>
+      );
     }
     if (column.key === 'status') {
       return (
@@ -644,154 +794,102 @@ export class SalesReport extends React.Component {
   }
 
   renderTable(store) {
-    const { sales, columnFilters, loading } = this.state;
+    const { hiddenColumns } = this.state;
+    const {
+      sales, columnFilters, loading, moreFilters,
+    } = this.state;
+    const { funding } = this.props;
     const filteredSales = this.getFilteredSales();
-    const hasColumnFilters = Object.values(columnFilters).some(value => value.trim());
+    const active = Object.keys(columnFilters).filter(key => columnFilters[key].trim());
+    const advancedCount = active.filter(key => !quickFilters.includes(key)).length;
     const filterError = getSalesFilterError(columnFilters);
-
-    const headerCellStyle = {
-      textAlign: 'left',
-      padding: '10px 12px',
-      whiteSpace: 'nowrap',
-      position: 'sticky',
-      top: 0,
-      background: '#fff',
-      zIndex: 2,
-      borderBottom: '1px solid #e0e0e0',
-      verticalAlign: 'bottom',
-    };
+    const summary = summarizeSales(filteredSales);
+    const filters = this.columns().filter(column => !topFilters.includes(column.key)
+      && (!fundingColumns.includes(column) || column.key === 'paymentMethod'));
+    const field = column => (
+      <div key={column.key} style={{ minWidth: 0 }}>
+        <Typography variant="caption" component="div">{column.label}</Typography>
+        {this.renderColumnFilter(column)}
+      </div>
+    );
 
     return (
-      <div
-        style={{
-          marginTop: 16,
-          border: '1px solid #bdbdbd',
-          borderRadius: 4,
-          overflow: 'hidden',
-        }}
-      >
-        <div style={{
-          maxHeight: 600,
-          overflowY: 'auto',
-          overflowX: 'auto',
-        }}
-        >
-          <table
-            style={{
-              width: '100%',
-              minWidth: SALES_COLUMN_WIDTHS.reduce((total, width) => total + width, 0),
-              tableLayout: 'fixed',
-              borderCollapse: 'separate',
-              borderSpacing: 0,
-              fontSize: 12,
-            }}
+      <div style={{ marginTop: 16, borderTop: '1px solid #d5dee7' }}>
+        <div style={{ padding: '12px 0' }}>
+          <div style={filterLayout}>
+            {filters.filter(column => quickFilters.includes(column.key)).map(field)}
+            <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+              <Button
+                size="small"
+                color="secondary"
+                aria-expanded={moreFilters}
+                onClick={() => this.setState({ moreFilters: !moreFilters })}
+              >
+                {moreFilters ? 'Mniej filtrów' : 'Więcej filtrów'}
+                {advancedCount > 0 && ` (${advancedCount})`}
+              </Button>
+              <Button size="small" onClick={this.clearColumnFilters} disabled={!active.length}>Wyczyść</Button>
+            </div>
+          </div>
+          {moreFilters && (
+            <div style={{ ...filterLayout, marginTop: 12 }}>
+              {filters.filter(column => !quickFilters.includes(column.key)).map(field)}
+            </div>
+          )}
+          {filterError && <Typography color="error" role="alert">{filterError}</Typography>}
+        </div>
+        <div aria-label="Podsumowanie raportu" style={{ background: '#f6f9fc', padding: '12px 16px 10px' }}>
+          <div style={{
+            display: 'flex', gap: '6px 24px', flexWrap: 'wrap', color: '#253650', fontSize: 13,
+          }}
           >
-            <colgroup>
-              {SALES_COLUMNS.map((column, index) => (
-                <col key={column.key} style={{ width: SALES_COLUMN_WIDTHS[index] }} />
-              ))}
-              <col style={{ width: SALES_COLUMN_WIDTHS[SALES_COLUMNS.length] }} />
-            </colgroup>
-            <thead>
-              <tr>
-                {SALES_COLUMNS.map(column => (
-                  <th key={column.key} scope="col" style={headerCellStyle}>
-                    {column.label}
-                    <div style={{ marginTop: 8, height: 56 }}>
-                      {this.renderColumnFilter(column)}
-                    </div>
-                  </th>
-                ))}
-                <th style={headerCellStyle} />
-              </tr>
-            </thead>
-
-            <tbody>
-              {filteredSales.map((row, index) => (
-                <tr
-                  key={`${row.bookingId}-${index}`}
-                  style={{ borderTop: '1px solid #e0e0e0' }}
-                >
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{row.bookingId}</td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{formatDateTime(row.purchaseDate)}</td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{formatDateOnly(row.eventDate)}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.sightEventName || '-'}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.objectName || '-'}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.ticketName || '-'}</td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    {row.ticketQuantity == null ? '-' : row.ticketQuantity}
-                  </td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    {row.ticketPrice == null ? '-' : formatPrice(row.ticketPrice)}
-                  </td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    {row.orderValue == null ? '-' : formatPrice(row.orderValue)}
-                  </td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.customerName || '-'}</td>
-                  <td style={{ padding: '10px 12px', overflowWrap: 'break-word' }}>{row.customerEmail || '-'}</td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    {STATUS_MAP[row.status] || row.status || '-'}
-                  </td>
-                  <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
-                    <Button
-                      disabled={!this.canResend(row.status)}
-                      onClick={() => this.resend(store, row.hash)}
-                      style={{ fontSize: 12 }}
-                    >
-                    WYŚLIJ PONOWNIE
-                    </Button>
-                    <Button
-                      color="secondary"
-                      disabled={!this.canResend(row.status)}
-                      onClick={() => this.openEmailDialog(row)}
-                      style={{ fontSize: 12 }}
-                    >
-                    WYŚLIJ NA NOWY EMAIL
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-              {!filteredSales.length && (
-              <tr>
-                <td colSpan={SALES_COLUMNS.length + 1} style={{ padding: 24, textAlign: 'center' }}>
-                  {loading ? 'Ładowanie danych...' : (filterError || 'Brak sprzedaży dla wybranych filtrów.')}
-                </td>
-              </tr>
-              )}
-            </tbody>
-          </table>
+            <strong>{`Zamówienia: ${summary.purchases}`}</strong>
+            <span>{`Bilety: ${summary.tickets}`}</span>
+            <span>{`Wartość pozycji: ${formatPrice(summary.lineValue)}`}</span>
+            {funding && <span>{`Zwroty za bilety z bonem: ${formatPrice(summary.refunded)}`}</span>}
+            {funding && <span>
+              {`Dopłaty do bonów za całe zamówienia: ${summary.unknownPayments > 0
+              && summary.unknownPayments === summary.purchases ? 'brak danych' : formatPrice(summary.recordedPayments)}`}
+            </span>}
+          </div>
+          {funding && summary.unknownPayments > 0 && (
+            <Typography variant="caption">{`Zakupy bez pełnych danych o wpłacie: ${summary.unknownPayments}`}</Typography>
+          )}
+          <div style={styles.tableTools}>
+            <span role="status" style={{ color: '#253650', fontSize: 13, fontWeight: 500 }}>
+              {`Pozycje: ${filteredSales.length} z ${sales.length}`}
+            </span>
+            {this.renderViewColumns()}
+            <span style={{ fontSize: 12, color: '#576c81' }}>
+              Kliknij numer lub datę zamówienia, aby zobaczyć szczegóły.
+            </span>
+          </div>
+          {active.length > 0 && (
+            <Typography variant="caption" style={{ marginTop: 6 }}>
+              Filtry ograniczają pozycje i CSV. Wartość zamówienia i wpłata obejmują też pozycje
+              poza filtrem. Wysyłka dotyczy całego zamówienia.
+            </Typography>
+          )}
         </div>
-        {filterError && (
-          <Typography role="alert" style={{ color: '#b71c1c', padding: '8px 12px', fontSize: 12 }}>
-            {filterError}
-          </Typography>
-        )}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '8px 12px',
-          borderTop: '1px solid #bdbdbd',
-          background: '#f5f5f5',
-        }}
-        >
-          <Typography variant="caption" role="status">
-            {`Widoczne pozycje: ${filteredSales.length} z ${sales.length}`}
-          </Typography>
-          <Button size="small" onClick={this.clearColumnFilters} disabled={!hasColumnFilters}>
-            Wyczyść filtry kolumn
-          </Button>
-        </div>
-        <Typography variant="caption" style={{ padding: '8px 12px' }}>
-          Wartość zamówienia uwzględnia rabaty i wszystkie jego pozycje.
-          Kwota powtarza się przy tym samym ID — należy liczyć ją tylko raz na zamówienie.
-        </Typography>
+        <SalesOrders
+          columns={orderColumns.filter(({ fixed, key }) => fixed || !hiddenColumns.includes(key))}
+          key={JSON.stringify([columnFilters, loading, !!funding])}
+          rows={filteredSales}
+          funding={!!funding}
+          formatDateTime={formatDateTime}
+          formatDateOnly={formatDateOnly}
+          paymentLabels={paymentLabels}
+          statuses={STATUS_MAP}
+          canResend={row => !loading && !!row.hash && this.canResend(row.status)}
+          onResend={row => this.resend(store, row.hash)}
+          onNewEmail={this.openEmailDialog}
+          empty={loading ? 'Ładowanie danych...' : (filterError || 'Brak sprzedaży dla wybranych filtrów.')}
+        />
       </div>
     );
   }
 
   render() {
-    const { classes } = this.props;
     const {
       fromDate,
       toDate,
@@ -813,236 +911,221 @@ export class SalesReport extends React.Component {
     } = this.state;
     const filteredPartners = this.getFilteredPartners();
 
+    const { store } = this.context;
     return (
-      <ReactReduxContext.Consumer>
-        {({ store }) => {
-          if (this._initialized !== true) {
-            this._initialized = true;
-            this.fetchPartners(store);
-            this.fetchSales(store);
-          }
-
-          return (
-            <div
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-              }}
-            >
-              <Typography variant="h6" className={classes.title}>
-                Ostatnia sprzedaż
-              </Typography>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'row',
-                  alignItems: 'flex-end',
-                  gap: 24,
-                  marginBottom: 16,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div style={{ width: 170, flex: '0 0 170px' }}>
-                  <TextField
-                    className={classes.dateField}
-                    label="Od"
-                    type="date"
-                    value={fromDate}
-                    onChange={this.handleDateChange('fromDate')}
-                    InputLabelProps={{ shrink: true }}
-                    InputProps={reportInputProps}
-                    style={{ width: '100%', height: 48 }}
-                  />
-                </div>
-
-                <div style={{ width: 170, flex: '0 0 170px' }}>
-                  <TextField
-                    className={classes.dateField}
-                    label="Do"
-                    type="date"
-                    value={toDate}
-                    onChange={this.handleDateChange('toDate')}
-                    InputLabelProps={{ shrink: true }}
-                    InputProps={reportInputProps}
-                    style={{ width: '100%', height: 48 }}
-                  />
-                </div>
-
-                <div
-                  style={{
-                    width: 380,
-                    flex: '0 0 380px',
-                    position: 'relative',
-                  }}
-                >
-                  <ClickAwayListener onClickAway={this.handlePartnerMenuClose}>
-                    <div>
-                      <TextField
-                        fullWidth
-                        label="Partner"
-                        value={partnerQuery}
-                        onChange={this.handlePartnerSearchChange}
-                        onFocus={this.handlePartnerFocus}
-                        onKeyDown={this.handlePartnerKeyDown}
-                        InputLabelProps={{ shrink: true }}
-                        style={{ height: 48 }}
-                        InputProps={{
-                          ...reportInputProps,
-                          endAdornment: (
-                            <InputAdornment position="end" style={{ height: 32, maxHeight: 32 }}>
-                              <IconButton
-                                className={classes.partnerDropdownButton}
-                                style={{ width: 32, height: 32, padding: 4 }}
-                                onClick={this.handlePartnerMenuToggle}
-                                aria-label="Rozwiń listę partnerów"
-                              >
-                                <ArrowDropDownIcon />
-                              </IconButton>
-                            </InputAdornment>
-                          ),
-                        }}
-                      />
-
-                      {partnerMenuOpen && (
-                        <Paper className={classes.partnerDropdown}>
-                          <MenuItem
-                            className={classes.partnerMenuItem}
-                            onClick={() => this.handlePartnerSelect(null)}
-                          >
-                            Wszyscy
-                          </MenuItem>
-
-                          {filteredPartners.map(partner => (
-                            <MenuItem
-                              key={partner.id}
-                              className={classes.partnerMenuItem}
-                              selected={String(partner.id) === partnerId}
-                              onClick={() => this.handlePartnerSelect(partner)}
-                            >
-                              {partner.name}
-                            </MenuItem>
-                          ))}
-
-                          {!filteredPartners.length && (
-                            <MenuItem
-                              className={classes.partnerMenuItem}
-                              disabled
-                            >
-                              Brak wyników
-                            </MenuItem>
-                          )}
-                        </Paper>
-                      )}
-                    </div>
-                  </ClickAwayListener>
-                </div>
-
-                <div style={{ flex: '0 0 auto', paddingBottom: 4 }}>
-                  <Button
-                    color="secondary"
-                    disabled={loading}
-                    onClick={() => this.fetchSales(store)}
-                  >
-                    {loading && !downloading ? 'Odświeżanie...' : 'Odśwież'}
-                  </Button>
-                  <Button
-                    color="secondary"
-                    disabled={loading || !csvColumns.length
-                      || Boolean(getSalesFilterError(columnFilters))}
-                    onClick={() => this.fetchSales(store, true)}
-                  >
-                    {downloading ? 'Pobieranie...' : 'Pobierz'}
-                  </Button>
-                  <Button
-                    color="secondary"
-                    disabled={downloading}
-                    onClick={this.openCsvColumnsDialog}
-                    aria-haspopup="dialog"
-                  >
-                    {`Kolumny CSV (${csvColumns.length}/${CSV_COLUMN_KEYS.length})`}
-                  </Button>
-                </div>
-              </div>
-
-              {error && (
-                <Typography className={classes.error}>
-                  Wystąpił błąd podczas pobierania raportu.
-                </Typography>
-              )}
-
-              {this.renderTable(store)}
-              {this.renderCsvColumnsDialog()}
-
-              <Dialog
-                open={emailDialogOpen}
-                onClose={this.closeEmailDialog}
-                aria-labelledby="send-to-new-email-title"
-              >
-                <DialogTitle id="send-to-new-email-title">
-                  Wyślij produkty na nowy e-mail
-                </DialogTitle>
-                <DialogContent>
-                  <DialogContentText>
-                    {`Zamówienie ${
-                      selectedSale ? selectedSale.bookingId : ''
-                    }. Wpisz poprawny adres odbiorcy.`}
-                  </DialogContentText>
-                  <TextField
-                    autoFocus
-                    fullWidth
-                    label="Nowy adres e-mail"
-                    type="email"
-                    value={newEmail}
-                    onChange={this.handleNewEmailChange}
-                    error={Boolean(newEmailError)}
-                    helperText={newEmailError}
-                    disabled={sendingToNewEmail}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        this.sendToNewEmail(store);
-                      }
-                    }}
-                  />
-                </DialogContent>
-                <DialogActions>
-                  <Button
-                    onClick={this.closeEmailDialog}
-                    disabled={sendingToNewEmail}
-                  >
-                    Anuluj
-                  </Button>
-                  <Button
-                    color="secondary"
-                    onClick={() => this.sendToNewEmail(store)}
-                    disabled={sendingToNewEmail}
-                  >
-                    {sendingToNewEmail ? 'Wysyłanie...' : 'Wyślij'}
-                  </Button>
-                </DialogActions>
-              </Dialog>
-
-              <Snackbar
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-                open={snackbarOpen}
-                autoHideDuration={5000}
-                onClose={this.closeSnackbar}
-                message={snackbarMessage}
-              />
-            </div>
-          );
+      <div
+        style={{
+          width: '100%',
+          boxSizing: 'border-box',
         }}
-      </ReactReduxContext.Consumer>
+      >
+        <Typography id="dashboard-sales" component="h2" variant="h6" style={{ marginBottom: 12 }}>
+          Ostatnia sprzedaż
+        </Typography>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            gap: 16,
+            marginBottom: 16,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ width: 170, flex: '0 0 170px' }}>
+            <TextField
+              label="Od"
+              type="date"
+              value={fromDate}
+              onChange={this.handleDateChange('fromDate')}
+              InputLabelProps={{ shrink: true }}
+              InputProps={reportInputProps}
+              style={{ width: '100%', height: 48 }}
+            />
+          </div>
+
+          <div style={{ width: 170, flex: '0 0 170px' }}>
+            <TextField
+              label="Do"
+              type="date"
+              value={toDate}
+              onChange={this.handleDateChange('toDate')}
+              InputLabelProps={{ shrink: true }}
+              InputProps={reportInputProps}
+              style={{ width: '100%', height: 48 }}
+            />
+          </div>
+
+          <div
+            style={{
+              width: 380,
+              maxWidth: '100%',
+              flex: '0 1 380px',
+              position: 'relative',
+            }}
+          >
+            <ClickAwayListener onClickAway={this.handlePartnerMenuClose}>
+              <div>
+                <TextField
+                  fullWidth
+                  label="Partner"
+                  value={partnerQuery}
+                  onChange={this.handlePartnerSearchChange}
+                  onFocus={this.handlePartnerFocus}
+                  onKeyDown={this.handlePartnerKeyDown}
+                  InputLabelProps={{ shrink: true }}
+                  style={{ height: 48 }}
+                  InputProps={{
+                    ...reportInputProps,
+                    endAdornment: (
+                      <InputAdornment position="end" style={{ height: 32, maxHeight: 32 }}>
+                        <IconButton
+                          style={{ width: 32, height: 32, padding: 4 }}
+                          onClick={this.handlePartnerMenuToggle}
+                          aria-label="Rozwiń listę partnerów"
+                        >
+                          <ArrowDropDownIcon />
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+
+                {partnerMenuOpen && (
+                  <Paper style={styles.partnerDropdown}>
+                    <MenuItem
+                      style={styles.partnerMenuItem}
+                      onClick={() => this.handlePartnerSelect(null)}
+                    >
+                      Wszyscy
+                    </MenuItem>
+
+                    {filteredPartners.map(partner => (
+                      <MenuItem
+                        key={partner.id}
+                        style={styles.partnerMenuItem}
+                        selected={String(partner.id) === partnerId}
+                        onClick={() => this.handlePartnerSelect(partner)}
+                      >
+                        {partner.name}
+                      </MenuItem>
+                    ))}
+
+                    {!filteredPartners.length && (
+                      <MenuItem
+                        style={styles.partnerMenuItem}
+                        disabled
+                      >
+                        Brak wyników
+                      </MenuItem>
+                    )}
+                  </Paper>
+                )}
+              </div>
+            </ClickAwayListener>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', paddingBottom: 4 }}>
+            <Button
+              color="secondary"
+              disabled={loading}
+              onClick={() => this.fetchSales(store)}
+            >
+              {loading && !downloading ? 'Odświeżanie...' : 'Odśwież'}
+            </Button>
+            <Button
+              color="secondary"
+              disabled={loading || !csvColumns.length
+                || Boolean(getSalesFilterError(columnFilters))}
+              onClick={() => this.fetchSales(store, true)}
+            >
+              {downloading ? 'Pobieranie...' : 'Pobierz CSV'}
+            </Button>
+            <Button
+              color="secondary"
+              disabled={downloading}
+              onClick={this.openCsvColumnsDialog}
+              aria-haspopup="dialog"
+            >
+              {`Kolumny CSV (${csvColumns.length}/${this.keys().length})`}
+            </Button>
+          </div>
+        </div>
+
+        {error && (
+          <Typography color="error" style={{ marginBottom: 8 }}>
+            Wystąpił błąd podczas pobierania raportu.
+          </Typography>
+        )}
+
+        {this.renderTable(store)}
+        {this.renderCsvColumnsDialog()}
+
+        <Dialog
+          open={emailDialogOpen}
+          onClose={this.closeEmailDialog}
+          aria-labelledby="send-to-new-email-title"
+        >
+          <DialogTitle id="send-to-new-email-title">
+            Wyślij produkty na nowy e-mail
+          </DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              {`Zamówienie ${
+                selectedSale ? selectedSale.bookingId : ''
+              }. Wpisz poprawny adres odbiorcy.`}
+            </DialogContentText>
+            <TextField
+              autoFocus
+              fullWidth
+              label="Nowy adres e-mail"
+              type="email"
+              value={newEmail}
+              onChange={this.handleNewEmailChange}
+              error={Boolean(newEmailError)}
+              helperText={newEmailError}
+              disabled={sendingToNewEmail}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  this.sendToNewEmail(store);
+                }
+              }}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button
+              onClick={this.closeEmailDialog}
+              disabled={sendingToNewEmail}
+            >
+              Anuluj
+            </Button>
+            <Button
+              color="secondary"
+              onClick={() => this.sendToNewEmail(store)}
+              disabled={sendingToNewEmail}
+            >
+              {sendingToNewEmail ? 'Wysyłanie...' : 'Wyślij'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        <Snackbar
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          open={snackbarOpen}
+          autoHideDuration={5000}
+          onClose={this.closeSnackbar}
+          message={snackbarMessage}
+        />
+      </div>
     );
   }
 }
 
+SalesReport.contextType = ReactReduxContext;
+SalesReport.defaultProps = { funding: false };
 SalesReport.propTypes = {
-  classes: PropTypes.shape({}).isRequired,
+  funding: PropTypes.bool,
 };
 
-export default compose(
-  connect(() => ({})),
-  withStyles(styles),
-)(SalesReport);
+export default connect(() => ({}))(SalesReport);

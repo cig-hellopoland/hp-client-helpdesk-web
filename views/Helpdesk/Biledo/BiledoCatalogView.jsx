@@ -1,4 +1,5 @@
 import React from 'react';
+import { isBiledoEnabled } from 'services/biledoFeature';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import Button from '@material-ui/core/Button';
@@ -91,6 +92,7 @@ class BiledoCatalogView extends React.Component {
   state = { ...initialState };
 
   componentDidMount() {
+    if (!isBiledoEnabled()) return;
     if (new URLSearchParams(window.location.search).has('period')) this.setState({ tab: 3 });
   }
 
@@ -161,6 +163,16 @@ class BiledoCatalogView extends React.Component {
 
   render() {
     const { profile, classes } = this.props;
+    if (!isBiledoEnabled()) {
+      return (
+        <Layout>
+          <div className={classes.root}>
+            <Typography variant="h6" component="h1">Integracja Biledo jest wyłączona w Helpdesku.</Typography>
+            <Button href="/">Wróć do panelu</Button>
+          </div>
+        </Layout>
+      );
+    }
     const {
       partner, venue, linkedPartner, linkedSight, event, term, variant,
       step, tab, ordersOpened, busy, saved, linkRevision, linkedOffer, editing, draftRevision,

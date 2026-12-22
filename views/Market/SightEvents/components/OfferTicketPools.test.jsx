@@ -1,4 +1,5 @@
 import React from 'react';
+import getConfig, { setConfig } from 'next/config';
 import { createStore } from 'redux';
 import { Provider } from 'react-redux';
 import { render, fireEvent, wait } from 'react-testing-library';
@@ -23,6 +24,21 @@ function setup(get, canEdit = true) {
 }
 
 const response = (code, name = code) => ({ data: [{ id: 7, providers: [{ code, name }] }] });
+
+test('with Biledo off, hides its link without allowing external offers to use HT pools', async () => {
+  const previous = getConfig();
+  setConfig({ publicRuntimeConfig: { biledoEnabled: false } });
+  try {
+    const { view } = setup(jest.fn().mockResolvedValue(response('BILEDO')));
+    await wait(() => expect(view.getByText(/Integracja Biledo jest wyłączona/)).toBeTruthy());
+    expect(view.queryByText('Dodaj pulę HT')).toBeNull();
+    expect(view.queryByText('Przejdź do integracji Biledo')).toBeNull();
+    const ht = setup(jest.fn().mockResolvedValue(response('HELLOTICKET')));
+    await wait(() => expect(ht.view.getByText('Dodaj pulę HT')).toBeTruthy());
+  } finally {
+    setConfig(previous);
+  }
+});
 
 test('keeps the HT editor and its callbacks after supplier verification', async () => {
   const { view, create } = setup(jest.fn().mockResolvedValue(response('HELLOTICKET')));

@@ -1,4 +1,5 @@
 import React from 'react';
+import { allowMenuItem } from 'services/biledoFeature';
 import PropTypes from 'prop-types';
 import withStyles from '@material-ui/core/styles/withStyles';
 import Drawer from '@material-ui/core/Drawer';
@@ -21,6 +22,10 @@ const styles = theme => ({
   drawerPaper: {
     width: drawerWidth,
   },
+  '@media (max-width:640px)': {
+    compact: { width: 56 },
+    compactLabel: { display: 'none' },
+  },
   toolbar: theme.mixins.toolbar,
 });
 
@@ -28,9 +33,12 @@ const MenuDrawer = ({
   classes, currentPath, menuItems, profile,
 }) => {
   const profileRoles = (profile && profile.roles) || [];
+  const narrowMenu = ['/helpdesk/gift-vouchers', '/market/sights/edit'].includes(currentPath);
+  const labelClass = narrowMenu ? classes.compactLabel : undefined;
   const technicalOnly = profileRoles.length === 1
     && profileRoles.includes('HELPDESK_TECHNICAL');
   const visibleItems = menuItems.filter((item) => {
+    if (!allowMenuItem(item)) return false;
     if (technicalOnly) {
       return Boolean(item.roles && item.roles.includes('HELPDESK_TECHNICAL'));
     }
@@ -41,7 +49,11 @@ const MenuDrawer = ({
   });
 
   return (
-    <Drawer variant="permanent" className={classes.root} classes={{ paper: classes.drawerPaper }}>
+    <Drawer
+      variant="permanent"
+      className={narrowMenu ? `${classes.root} ${classes.compact}` : classes.root}
+      classes={{ paper: narrowMenu ? `${classes.drawerPaper} ${classes.compact}` : classes.drawerPaper }}
+    >
       <div className={classes.toolbar} />
       <nav>
         <List>
@@ -49,7 +61,7 @@ const MenuDrawer = ({
             disabled, label, href, Icon,
           }) => {
             if (!href) {
-              return <ListSubheader key={label}>{label}</ListSubheader>;
+              return <ListSubheader key={label} className={labelClass}>{label}</ListSubheader>;
             }
 
             const isSelected = href.length === 1
@@ -58,9 +70,15 @@ const MenuDrawer = ({
 
             return (
               <Link key={`${label}-${href}`} href={href} passHref>
-                <ListItem button disabled={disabled} selected={isSelected}>
+                <ListItem
+                  button
+                  disabled={disabled}
+                  selected={isSelected}
+                  aria-label={label}
+                  title={label}
+                >
                   <ListItemIcon><Icon /></ListItemIcon>
-                  <ListItemText primary={label} />
+                  <ListItemText primary={label} className={labelClass} />
                 </ListItem>
               </Link>
             );

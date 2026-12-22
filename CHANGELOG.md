@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+* 1.6.36 – Dodałem [logo obiektu i podgląd w karuzeli bonów](docs/2026-12-22-logo-obiektu.md). Kliknięcie miniatury otwiera multimedia bez zamykania szkicu.
+
+* 1.6.34 – Dodałem podgląd warunków sprzedaży, edycję i usuwanie szkiców oraz [wybór i porządkowanie atrakcji](docs/2026-12-19-wspolny-helpdesk-bony.md).
+
+* 1.6.33 – Ujednoliciłem nazwę sekcji „Bonem zapłacisz za bilety na przykład do:” w [konfiguracji bonów](docs/2026-12-19-wspolny-helpdesk-bony.md) i na stronie zakupu.
+
+* 1.6.32 – Dodałem [wybór atrakcji na stronie bonów](docs/2026-12-19-wspolny-helpdesk-bony.md) po nazwie lub miejscowości, strzałki do ustawienia kolejności i listę nazw przed publikacją.
+
+* 1.6.31 – Wyrównałem „Pobierz z podziałem płatności” z pozostałymi przyciskami w [Statystykach sprzedaży na Dashboardzie](docs/2026-12-20-ostatnia-sprzedaz.md).
+
+* 1.6.30 – Umieściłem [Ostatnią sprzedaż](docs/2026-12-20-ostatnia-sprzedaz.md) we własnym panelu. Przeniosłem „Wybierz kolumny” obok liczby pozycji nad tabelą. Przyciski eksportu to „Pobierz CSV” i „Kolumny CSV”.
+
+* 1.6.29 – Usunąłem konflikt stylów na [Dashboardzie](docs/2026-12-20-ostatnia-sprzedaz.md). Rozdzieliłem statystyki, wyszukiwanie zamówień i promowane oferty. Szczegóły zamówienia rozwijam kliknięciem całej komórki z numerem i datą.
+
+* 1.6.28 – Dodałem wybór kolumn w [Ostatniej sprzedaży](docs/2026-12-20-ostatnia-sprzedaz.md). Przeglądarka zapamiętuje widok niezależnie od eksportu CSV. Po ukryciu kolumny Akcje można ponowić wysyłkę w szczegółach zamówienia.
+
+* 1.6.27 – Skróciłem [Ostatnią sprzedaż](docs/2026-12-20-ostatnia-sprzedaz.md) do sześciu kolumn. Zgrupowałem bilety według zamówienia, dodałem rozwijane szczegóły, filtry i podział na strony. Uwzględniłem zwroty bonów w podsumowaniu.
+
+* 1.6.26 – Przygotowałem obsługę bonów, konfigurację, zwroty, sześć raportów i CSV, podział płatności na Dashboardzie oraz przełącznik Biledo. [Instrukcja](docs/2026-12-19-wspolny-helpdesk-bony.md).
+* 1.6.25 – Zachowałem obsługę kampanii darmowych biletów.
+
 * 1.6.24 — W formularzu wysyłki biletów dodałem do podpowiedzi „ID zamówienia dostawcy” zgodnie z nazwą kolumny w raporcie. Wyszukiwanie tego numeru wymaga HP 2.0.20.53.
 
 * 1.6.23 — W formularzu „Wyślij email z produktami” dodałem wyszukiwanie po numerze zamówienia, numerze TPay lub ID zakupu HP i osobną wysyłkę wybranych zamówień do kupującego. Wymaga HP 2.0.20.52.

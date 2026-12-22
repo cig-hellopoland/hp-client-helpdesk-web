@@ -1,4 +1,5 @@
 import React from 'react';
+import { isBiledoEnabled } from 'services/biledoFeature';
 import PropTypes from 'prop-types';
 import { ReactReduxContext, connect } from 'react-redux';
 import { selectors as profileSelectors } from 'redux/profile';
@@ -148,7 +149,7 @@ export function CatalogProviderDetails({ kind, id }) {
         }}
       >
         <CatalogProviderLabels id={id} />
-        {kind === 'sights' && (
+        {kind === 'sights' && isBiledoEnabled() && (
           <CatalogProviderRecord>
             {({ records }) => (records[id] && records[id].providers.some(p => p.code === 'BILEDO')
               ? <ImportLink id={id} /> : null)}

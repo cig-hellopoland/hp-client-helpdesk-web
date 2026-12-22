@@ -1,4 +1,5 @@
 import React from 'react';
+import getConfig, { setConfig } from 'next/config';
 import { createStore } from 'redux';
 import { Provider } from 'react-redux';
 import { fireEvent, render, waitForElement } from 'react-testing-library';
@@ -9,6 +10,8 @@ jest.mock('services/auth/withAuth', () => () => View => View);
 jest.mock('redux/profile', () => ({ selectors: { getProfile: state => state.profile } }));
 
 const api = '/integrations/biledo';
+const originalConfig = getConfig();
+afterEach(() => setConfig(originalConfig));
 function openView(roles, get, post, put = jest.fn()) {
   const store = createStore(() => ({ profile: { roles } }));
   store.logicMiddleware = { httpClient: { get, post, put } };
@@ -240,4 +243,15 @@ test('does not start requests for an operator without the integration role', () 
   const view = openView(['SALESMAN'], get);
   expect(view.getByText(/potrzebne są uprawnienia administratora/)).toBeTruthy();
   expect(get).not.toHaveBeenCalled();
+});
+
+test.each(['ADMIN', 'ROOT'])('disabled Biledo does not load the catalog for a direct visit by %s', (role) => {
+  setConfig({ publicRuntimeConfig: { biledoEnabled: false } });
+  const get = jest.fn();
+  const post = jest.fn();
+  const view = openView([role], get, post);
+  expect(view.getByText(/Integracja Biledo jest wyłączona/)).toBeTruthy();
+  expect(view.queryByText('Import ofert')).toBeNull();
+  expect(get).not.toHaveBeenCalled();
+  expect(post).not.toHaveBeenCalled();
 });

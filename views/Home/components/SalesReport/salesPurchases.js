@@ -13,6 +13,29 @@ export const PAYMENT_STATES = {
 };
 export const paymentStateLabel = value => PAYMENT_STATES[value] || value || 'Brak danych';
 
+// One action per supplier order, including when several orders share a payment.
+export const groupOrders = (lines) => {
+  const groups = new Map();
+  lines.forEach((line, index) => {
+    const key = line.bookingId == null ? (line.hash || `line-${index}`) : `id-${line.bookingId}`;
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key, row: line, items: [], quantity: 0,
+      });
+    }
+    const group = groups.get(key);
+    group.items.push(line);
+    group.quantity = group.quantity == null || !Number.isSafeInteger(line.ticketQuantity)
+      ? null : group.quantity + line.ticketQuantity;
+  });
+  return Array.from(groups.values());
+};
+
+// The allocation breakdown already contains the Tpay refund. Never add it a second time.
+export const lineRefund = row => (Number.isSafeInteger(row.voucherReturnedMinor)
+  && Number.isSafeInteger(row.tpayReturnedMinor)
+  ? row.voucherReturnedMinor + row.tpayReturnedMinor : row.refundedValue);
+
 export const summarizeSales = (rows) => {
   const purchases = new Map();
   const orders = new Set();
@@ -31,7 +54,7 @@ export const summarizeSales = (rows) => {
     const lineValue = row.entryValue == null
       ? row.ticketPrice * row.ticketQuantity : row.entryValue;
     if (Number.isSafeInteger(lineValue)) summary.lineValue += lineValue;
-    summary.refunded += row.refundedValue || 0;
+    summary.refunded += lineRefund(row) || 0;
     const key = purchaseKey(row);
     if (!purchases.has(key)) purchases.set(key, row);
   });

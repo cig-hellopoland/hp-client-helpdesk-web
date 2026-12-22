@@ -26,6 +26,8 @@ Pakiety `@fream/*` i `@hello-poland/*` wymagają dostępu do odpowiedniego rejes
 
 ## Konfiguracja i przepływ żądań
 
+Przełącznik `public.biledoEnabled` i wariant ze wspólnym modułem bonów opisuje [instrukcja dla TST](2026-12-19-wspolny-helpdesk-bony.md).
+
 1. `next.config.js` wczytuje plik z `CONFIG_PATH`; domyślnie `./config/develop.config.js`.
 2. Sekcja `server` trafia do `serverRuntimeConfig`, a `public` do `publicRuntimeConfig`. Wartości publiczne są dostępne klientowi — nie umieszczamy tam sekretów.
 3. [server.js](../server/server.js) ustawia tryb developerski, gdy `NODE_ENV` jest inne niż `production`.

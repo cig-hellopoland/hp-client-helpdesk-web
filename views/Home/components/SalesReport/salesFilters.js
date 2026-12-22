@@ -76,6 +76,7 @@ export const filterSales = (sales, filters) => {
       return false;
     }
     if (filters.status && row.status !== filters.status) return false;
+    if (filters.paymentMethod && (row.paymentMethod || 'UNKNOWN') !== filters.paymentMethod) return false;
     if (filters.providerState && row.providerState !== filters.providerState) return false;
     if (filters.paymentState && row.paymentState !== filters.paymentState) return false;
     if (!normalizeSearchValue([row.purchaseHash, row.purchaseKey].filter(Boolean).join(' '))

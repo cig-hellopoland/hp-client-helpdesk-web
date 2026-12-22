@@ -49,6 +49,9 @@ import { formatPromotionDate, promotionDateOptions, promotionDateToPayload } fro
 const emptyCampaignForm = {
   name: '',
   promotionType: 'TICKET',
+  freeTicketMode: 'UP_TO_LIMIT',
+  loginRequired: false,
+  cheapestFirst: true,
   scopeType: 'TAG',
   validFrom: '',
   validTo: '',
@@ -93,12 +96,14 @@ const emptyTargetForm = {
 };
 
 const promotionTypeLabels = {
+  FREE_TICKETS: 'Darmowe bilety',
   TICKET: 'Bilet promocyjny',
   PERCENT: 'Rabat procentowy',
   AMOUNT: 'Rabat kwotowy',
 };
 
 const promotionTypeHints = {
+  FREE_TICKETS: 'Klient wybiera zwykłe bilety HelloTicket. Nie musi dokupować płatnego biletu.',
   TICKET: 'kod dodaje do koszyka specjalny bilet z puli promocyjnej',
   PERCENT: 'kod obniża wartość koszyka o wskazany procent',
   AMOUNT: 'kod obniża wartość koszyka o wskazaną kwotę brutto',
@@ -122,6 +127,17 @@ const codeModeLabels = {
   IMPORT: 'Wczytaj CSV',
   FIXED: 'Jeden kod stały',
 };
+
+const freeModes = {
+  UP_TO_LIMIT: 'Do limitu – niewykorzystane bilety przepadają',
+  FULL_ONLY: 'Wymagaj pełnej liczby biletów',
+  BALANCE: 'Zachowaj resztę na koncie',
+};
+
+const usesBalance = form => form.promotionType === 'FREE_TICKETS'
+  && form.freeTicketMode === 'BALANCE';
+
+const codeLimitAllowed = form => form.loginRequired && !usesBalance(form);
 
 const codeTypeLabels = {
   ONE_TIME: 'Jednorazowy',
@@ -309,7 +325,7 @@ const dateToEndOfDayPayload = value => (
   value ? `${value}T23:59` : null
 );
 
-const promotionDateHelp = (value) => (
+const promotionDateHelp = value => (
   promotionDateOptions(value).length === 2
     ? 'Czas polski. Ta godzina występuje dwa razy. Użyjemy późniejszego wystąpienia.'
     : 'Czas polski'
@@ -323,7 +339,7 @@ const formatDateOnly = (value) => {
   return Number.isNaN(date.getTime()) ? '-' : date.toLocaleDateString('pl-PL');
 };
 
-class PromotionsView extends React.Component {
+export class PromotionsView extends React.Component {
   static contextType = ReactReduxContext;
 
   state = {
@@ -691,6 +707,10 @@ class PromotionsView extends React.Component {
     if (validTo <= validFrom) {
       return 'Data końca promocji musi być późniejsza niż data początku.';
     }
+    if (campaignForm.promotionType === 'FREE_TICKETS'
+        && !(toIntegerOrNull(campaignForm.grantedTicketQuantity) > 0)) {
+      return 'Podaj dodatnią, całkowitą liczbę darmowych biletów.';
+    }
     if (campaignForm.promotionType === 'TICKET' && !campaignForm.ticketValidTo) {
       return 'Podaj graniczną datę ważności biletów promocyjnych.';
     }
@@ -721,6 +741,16 @@ class PromotionsView extends React.Component {
   validateCodeStep = (form) => {
     const { codeForm } = this.state;
     const checkedForm = form || codeForm;
+    const { selectedCampaign, campaignForm } = this.state;
+    const campaign = form ? selectedCampaign : campaignForm;
+    const reusable = checkedForm.mode === 'FIXED' || checkedForm.codeType === 'FIXED';
+    if (usesBalance(campaign) && !reusable) {
+      return 'Wybierz kod wielorazowy, aby klient mógł wrócić po pozostałe bilety.';
+    }
+    if (reusable && codeLimitAllowed(campaign) && checkedForm.maxRedemptionsPerCustomer
+        && !(toIntegerOrNull(checkedForm.maxRedemptionsPerCustomer) > 0)) {
+      return 'Limit użyć kodu na konto musi być dodatnią liczbą całkowitą.';
+    }
     if (checkedForm.mode === 'GENERATE') {
       const generateCount = toIntegerOrNull(checkedForm.generateCount);
       const generatedCodeLength = toIntegerOrNull(checkedForm.generatedCodeLength);
@@ -818,6 +848,10 @@ class PromotionsView extends React.Component {
       if (name === 'promotionType' && value === 'TICKET' && nextForm.scopeType === 'GLOBAL') {
         nextForm.scopeType = 'TAG';
       }
+      if (usesBalance(nextForm)) {
+        nextForm.loginRequired = true;
+        return { campaignForm: nextForm, codeForm: { ...state.codeForm, codeType: 'FIXED' } };
+      }
       return { campaignForm: nextForm };
     });
   };
@@ -907,13 +941,13 @@ class PromotionsView extends React.Component {
       .catch(this.handleError('Nie udało się pobrać szczegółów promocji'));
   };
 
-  codeSetupPayload = (form) => {
+  codeSetupPayload = (form, campaign) => {
     const codeType = form.mode === 'FIXED' ? 'FIXED' : form.codeType;
     const payload = {
       fileName: form.fileName || null,
       codeType,
       maxRedemptions: codeType === 'FIXED' ? toNumberOrNull(form.maxRedemptions) : null,
-      maxRedemptionsPerCustomer: codeType === 'FIXED'
+      maxRedemptionsPerCustomer: codeType === 'FIXED' && codeLimitAllowed(campaign)
         ? toNumberOrNull(form.maxRedemptionsPerCustomer)
         : null,
       maxRedemptionsPerDay: codeType === 'FIXED'
@@ -951,7 +985,8 @@ class PromotionsView extends React.Component {
       customerLimit: toNumberOrNull(campaignForm.customerLimit),
       dailyLimit: toNumberOrNull(campaignForm.dailyLimit),
       markerTagId: toNumberOrNull(campaignForm.markerTagId),
-      codeSetup: this.codeSetupPayload(codeForm),
+      loginRequired: campaignForm.loginRequired,
+      codeSetup: this.codeSetupPayload(codeForm, campaignForm),
     };
 
     if (campaignForm.scopeType === 'TAG') {
@@ -966,6 +1001,11 @@ class PromotionsView extends React.Component {
       payload.targetSetup = {
         sightEventIds: parseIds(campaignForm.sightEventIds),
       };
+    }
+    if (promotionType === 'FREE_TICKETS') {
+      payload.freeTicketMode = campaignForm.freeTicketMode;
+      payload.cheapestFirst = campaignForm.cheapestFirst;
+      payload.grantedTicketQuantity = toIntegerOrNull(campaignForm.grantedTicketQuantity);
     }
     if (promotionType === 'TICKET') {
       payload.requiredTicketQuantity = toNumberOrNull(campaignForm.requiredTicketQuantity);
@@ -1042,7 +1082,7 @@ class PromotionsView extends React.Component {
     }
 
     this.setState({ loading: true });
-    httpClient.put(`/promotions/${selectedCampaign.id}/codes`, this.codeSetupPayload(addCodeForm))
+    httpClient.put(`/promotions/${selectedCampaign.id}/codes`, this.codeSetupPayload(addCodeForm, selectedCampaign))
       .then(() => {
         this.setState({ loading: false });
         this.openSnackbar('Zastąpiono kody promocji');
@@ -1449,6 +1489,51 @@ class PromotionsView extends React.Component {
 
   renderCampaignSpecificFields() {
     const { campaignForm } = this.state;
+    if (campaignForm.promotionType === 'FREE_TICKETS') {
+      return (
+        <React.Fragment>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              fullWidth
+              type="number"
+              inputProps={{ min: 1, step: 1 }}
+              label="Liczba darmowych biletów"
+              value={campaignForm.grantedTicketQuantity}
+              onChange={this.handleCampaignFormChange('grantedTicketQuantity')}
+              helperText={usesBalance(campaignForm) ? 'Łącznie na konto i kod' : 'Na jedno użycie kodu'}
+            />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField
+              select
+              fullWidth
+              label="Sposób wykorzystania"
+              value={campaignForm.freeTicketMode}
+              onChange={this.handleCampaignFormChange('freeTicketMode')}
+              helperText={usesBalance(campaignForm)
+                ? 'Saldo wymaga logowania i kodu wielorazowego. Każde zamówienie liczy się do limitów ogólnych.'
+                : 'Bilety ponad limit pozostają płatne.'}
+            >
+              {Object.keys(freeModes).map(key => (
+                <MenuItem key={key} value={key}>{freeModes[key]}</MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <TextField
+              select
+              fullWidth
+              label="Które bilety gratis"
+              value={campaignForm.cheapestFirst}
+              onChange={this.handleCampaignFormChange('cheapestFirst')}
+            >
+              <MenuItem value>Najtańsze najpierw</MenuItem>
+              <MenuItem value={false}>Najdroższe najpierw</MenuItem>
+            </TextField>
+          </Grid>
+        </React.Fragment>
+      );
+    }
     if (campaignForm.promotionType === 'TICKET') {
       return (
         <React.Fragment>
@@ -1745,12 +1830,30 @@ class PromotionsView extends React.Component {
             value={campaignForm.globalLimit}
           />
         </Grid>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            select
+            fullWidth
+            disabled={usesBalance(campaignForm)}
+            label="Kto może użyć kodu"
+            value={campaignForm.loginRequired}
+            onChange={this.handleCampaignFormChange('loginRequired')}
+            helperText="Dla zalogowanych możesz ustawić limit na konto w kroku Kody."
+          >
+            <MenuItem value={false}>Wszyscy, także goście</MenuItem>
+            <MenuItem value>Tylko zalogowani</MenuItem>
+          </TextField>
+        </Grid>
         {this.renderCampaignSpecificFields()}
       </Grid>
     );
   }
 
   renderCodeFields(form, handleChange, fileInputId, formName) {
+    const { campaignForm, selectedCampaign } = this.state;
+    const campaign = formName === 'codeForm' ? campaignForm : selectedCampaign;
+    const disabledHint = usesBalance(campaign)
+      ? 'Obowiązuje saldo biletów.' : 'Wybierz dostęp tylko dla zalogowanych.';
     const effectiveCodeType = form.mode === 'FIXED' ? 'FIXED' : form.codeType;
     return (
       <Grid container spacing={16}>
@@ -1886,10 +1989,13 @@ class PromotionsView extends React.Component {
             <Grid item xs={12} sm={4}>
               <TextField
                 fullWidth
-                helperText="Ile razy jeden klient może użyć kodu"
-                label="Limit na klienta"
+                disabled={!codeLimitAllowed(campaign)}
+                helperText={codeLimitAllowed(campaign)
+                  ? 'Puste pole oznacza brak limitu. Każdy kod liczony oddzielnie.'
+                  : disabledHint}
+                label="Limit użyć kodu na konto"
                 onChange={handleChange('maxRedemptionsPerCustomer')}
-                value={form.maxRedemptionsPerCustomer}
+                value={codeLimitAllowed(campaign) ? form.maxRedemptionsPerCustomer : ''}
               />
             </Grid>
             <Grid item xs={12} sm={4}>
@@ -2204,7 +2310,7 @@ class PromotionsView extends React.Component {
 
   renderCodesPreview() {
     const {
-      codes, codesPage, codesRowsPerPage, disablingCodeId,
+      codes, codesPage, codesRowsPerPage, disablingCodeId, selectedCampaign,
     } = this.state;
     const pagedCodes = codes.slice(
       codesPage * codesRowsPerPage,
@@ -2228,7 +2334,11 @@ class PromotionsView extends React.Component {
               <TableRow key={code.id}>
                 <TableCell>{code.code}</TableCell>
                 <TableCell>{codeStatusLabels[code.status] || code.status}</TableCell>
-                <TableCell>{codeTypeLabels[code.codeType] || code.codeType}</TableCell>
+                <TableCell>
+                  {codeTypeLabels[code.codeType] || code.codeType}
+                  {selectedCampaign.loginRequired && code.maxRedemptionsPerCustomer
+                    ? ` · na konto ${code.maxRedemptionsPerCustomer}` : ''}
+                </TableCell>
                 <TableCell>{code.usedRedemptionsCount || 0}</TableCell>
                 <TableCell align="right">
                   {code.status === 'ACTIVE' ? (
@@ -2469,9 +2579,21 @@ class PromotionsView extends React.Component {
             <Typography>{selectedCampaign.globalLimit || 'Brak'}</Typography>
           </Grid>
           <Grid item xs={12} sm={3}>
-            <Typography color="textSecondary">Limit klienta</Typography>
-            <Typography>{selectedCampaign.customerLimit || 'Brak'}</Typography>
+            <Typography color="textSecondary">Dostęp do kodów</Typography>
+            <Typography>{selectedCampaign.loginRequired ? 'Tylko zalogowani' : 'Wszyscy'}</Typography>
           </Grid>
+          {selectedCampaign.promotionType === 'FREE_TICKETS' && (
+            <Grid item xs={12}>
+              <Typography color="textSecondary">Darmowe bilety</Typography>
+              <Typography>
+                {selectedCampaign.grantedTicketQuantity}
+                {' · '}
+                {freeModes[selectedCampaign.freeTicketMode]}
+                {' · '}
+                {selectedCampaign.cheapestFirst ? 'Najtańsze najpierw' : 'Najdroższe najpierw'}
+              </Typography>
+            </Grid>
+          )}
           {selectedCampaign.promotionType === 'TICKET' && (
             <React.Fragment>
               <Grid item xs={12} sm={3}>

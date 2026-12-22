@@ -69,6 +69,26 @@ test('one customer purchase and received payment stay distinct from supplier ord
   expect(view.getByLabelText('Podsumowanie raportu').textContent).toContain('100.00 zł');
 });
 
+test('voucher amounts stay per line and a shared customer payment appears only once', () => {
+  const report = new SalesReport({ classes: {}, funding: true });
+  const funded = rows.map((row, i) => ({
+    ...row, paymentMethod: 'VOUCHER_TPAY', entryValueMinor: row.entryValue,
+    voucherMinor: [3000, 1500, 3000][i], tpayMinor: [1000, 500, 1000][i],
+    purchasePaidMinor: 2500,
+  }));
+  const keys = ['purchaseTotalMinor', 'purchasePaidMinor', 'voucherMinor', 'tpayMinor'];
+  const csv = buildSalesCsv(funded, report.csvColumns(), keys).split('\r\n');
+  expect(csv.slice(1)).toEqual([
+    '"100.00 zł";"25.00 zł";"30.00 zł";"10.00 zł"',
+    '"";"";"15.00 zł";"5.00 zł"',
+    '"";"";"30.00 zł";"10.00 zł"',
+  ]);
+  expect(summarizeSales(funded)).toMatchObject({
+    purchases: 1, supplierOrders: 2, recordedPayments: 2500, lineValue: 10000,
+  });
+  expect(report.keys()).toEqual(expect.arrayContaining(['providerOrderRef', 'paymentMethod', 'purchaseKey']));
+});
+
 test('CSV totals appear once per purchase and supplier order, including when its first line is filtered out', () => {
   const keys = ['bookingId', 'orderValue', 'purchaseTotalMinor', 'purchasePaidMinor'];
   let lines = buildSalesCsv(rows, SALES_CSV_COLUMNS, keys).split('\r\n');

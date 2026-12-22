@@ -6,13 +6,8 @@ import Dialog from '@material-ui/core/Dialog';
 import DialogActions from '@material-ui/core/DialogActions';
 import DialogContent from '@material-ui/core/DialogContent';
 import DialogTitle from '@material-ui/core/DialogTitle';
-import Divider from '@material-ui/core/Divider';
 import IconClear from '@material-ui/icons/Clear';
 import IconButton from '@material-ui/core/IconButton';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemSecondaryAction from '@material-ui/core/ListItemSecondaryAction';
-import ListItemText from '@material-ui/core/ListItemText';
 import Typography from '@material-ui/core/Typography';
 import withStyles from '@material-ui/core/styles/withStyles';
 import { DEFAULT_LANGUAGE } from 'utils/translations';
@@ -21,6 +16,38 @@ import PromotionDialog from './PromotionDialog';
 const MAX_OFFERS = 8;
 const options = { headers: { 'Content-Language': DEFAULT_LANGUAGE } };
 const styles = theme => ({
+  toolbar: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: '8px',
+    marginBottom: 8,
+    '& h2': { marginRight: 'auto' },
+  },
+  offers: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+    columnGap: 24,
+    padding: 0,
+    margin: 0,
+    listStyle: 'none',
+    '@media (max-width: 1440px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+    '@media (max-width: 860px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
+    '& li': {
+      display: 'flex', alignItems: 'center', gap: '10px', borderTop: '1px solid #e0e6ed',
+    },
+    '& p': { flex: 1, minWidth: 0, margin: '6px 0' },
+  },
+  position: {
+    flexShrink: 0,
+    width: 24,
+    lineHeight: '24px',
+    textAlign: 'center',
+    background: '#edf2f7',
+    color: '#445871',
+    fontSize: 13,
+    borderRadius: 4,
+  },
   orderItem: {
     alignItems: 'center',
     borderBottom: '1px solid #e0e0e0',
@@ -177,44 +204,42 @@ export class PromotedSightEvents extends Component {
     const candidates = available.filter(item => !items.some(promoted => promoted.id === item.id));
     return (
       <Fragment>
+        <div className={classes.toolbar}>
+          <Typography id="dashboard-promoted" variant="h6" component="h2">
+            {loading ? 'Promowane oferty – ładowanie…' : `Promowane oferty: ${items.length} / ${MAX_OFFERS}`}
+          </Typography>
+          <Button
+            color="primary"
+            disabled={busy || !loaded || items.length >= MAX_OFFERS}
+            onClick={() => this.setState({ adding: true, dialogError: '' })}
+          >
+            Dodaj ofertę
+          </Button>
+          <Button
+            disabled={busy || !loaded || items.length < 2}
+            onClick={() => this.setState({ ordering: true, orderItems: items.slice(), dialogError: '' })}
+          >
+            Ustal kolejność
+          </Button>
+          {error && <Button onClick={this.load} disabled={busy}>Spróbuj ponownie</Button>}
+        </div>
         {error && <Typography color="error" role="alert">{error}</Typography>}
-        <Typography variant="caption">
-          {loading ? 'Ładowanie ofert…' : `Promowane oferty: ${items.length} / ${MAX_OFFERS}`}
-        </Typography>
-        <List dense>
+        <ol className={classes.offers}>
           {items.map(item => (
-            <Fragment key={item.id}>
-              <ListItem>
-                <ListItemText primary={item.name} secondary={`Kolejność na liście: ${item.promotion}`} />
-                <ListItemSecondaryAction>
-                  <IconButton
-                    aria-label={`Usuń promocję: ${item.name}`}
-                    disabled={busy || !loaded}
-                    onClick={() => this.setState({ removing: item, dialogError: '' })}
-                  >
-                    <IconClear />
-                  </IconButton>
-                </ListItemSecondaryAction>
-              </ListItem>
-              <Divider />
-            </Fragment>
+            <li key={item.id}>
+              <span className={classes.position}>{item.promotion}</span>
+              <Typography>{item.name}</Typography>
+              <IconButton
+                aria-label={`Usuń promocję: ${item.name}`}
+                disabled={busy || !loaded}
+                onClick={() => this.setState({ removing: item, dialogError: '' })}
+              >
+                <IconClear />
+              </IconButton>
+            </li>
           ))}
-        </List>
+        </ol>
         {loaded && !items.length && <Typography>Brak promowanych ofert</Typography>}
-        <Button
-          color="primary"
-          disabled={busy || !loaded || items.length >= MAX_OFFERS}
-          onClick={() => this.setState({ adding: true, dialogError: '' })}
-        >
-          Dodaj ofertę
-        </Button>
-        <Button
-          disabled={busy || !loaded || items.length < 2}
-          onClick={() => this.setState({ ordering: true, orderItems: items.slice(), dialogError: '' })}
-        >
-          Ustal kolejność
-        </Button>
-        {error && <Button onClick={this.load} disabled={busy}>Spróbuj ponownie</Button>}
         {adding && (
           <PromotionDialog
             open
@@ -297,7 +322,7 @@ PromotedSightEvents.propTypes = {
   httpClient: PropTypes.func.isRequired,
 };
 
-const StyledPromotedSightEvents = withStyles(styles)(PromotedSightEvents);
+const StyledPromotedSightEvents = withStyles(styles, { name: 'HpPromotedOffers' })(PromotedSightEvents);
 
 export default function ConnectedPromotedSightEvents() {
   return (

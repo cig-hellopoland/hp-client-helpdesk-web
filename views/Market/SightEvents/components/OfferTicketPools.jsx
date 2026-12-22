@@ -1,4 +1,5 @@
 import React from 'react';
+import { isBiledoEnabled } from 'services/biledoFeature';
 import PropTypes from 'prop-types';
 import Button from '@material-ui/core/Button';
 import Typography from '@material-ui/core/Typography';
@@ -27,6 +28,14 @@ export default function OfferTicketPools(props) {
             );
           }
           const biledo = providers.every(provider => provider.code === 'BILEDO');
+          if (!isBiledoEnabled() && providers.some(provider => provider.code === 'BILEDO')) {
+            return (
+              <section aria-label="Terminy i bilety dostawcy" style={{ padding: 16 }}>
+                <CatalogProviderLabels id={sightEventId} />
+                <Typography>Integracja Biledo jest wyłączona w Helpdesku. Pule HelloTicket są niedostępne dla tej oferty.</Typography>
+              </section>
+            );
+          }
           return (
             <section aria-label="Terminy i bilety dostawcy" style={{ padding: 16 }}>
               <Typography variant="h6" gutterBottom>Terminy i bilety dostawcy</Typography>

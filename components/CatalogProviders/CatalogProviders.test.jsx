@@ -1,4 +1,5 @@
 import React from 'react';
+import getConfig, { setConfig } from 'next/config';
 import { createStore } from 'redux';
 import { Provider } from 'react-redux';
 import {
@@ -7,6 +8,23 @@ import {
 import { CatalogProviders, CatalogProviderLabels, CatalogProviderDetails } from './index';
 
 const nextProvider = { code: 'NEXT_PROVIDER', name: 'Kolejny dostawca', environment: 'sandbox' };
+
+test('disabling Biledo leaves the existing link information and removes import from sight details', async () => {
+  const previous = getConfig();
+  setConfig({ publicRuntimeConfig: { biledoEnabled: false } });
+  try {
+    const store = createStore(() => ({ profile: { roles: ['ADMIN'] } }));
+    const get = jest.fn().mockResolvedValue({ data: [{ id: 7, providers: [{ code: 'BILEDO', name: 'Biledo' }] }] });
+    store.logicMiddleware = { httpClient: { get } };
+    const view = render(<Provider store={store}><CatalogProviderDetails kind="sights" id={7} /></Provider>);
+    await waitForElement(() => view.getByText('Biledo'));
+    expect(view.queryByText('Importuj oferty z Biledo')).toBeNull();
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith('/catalog/providers/sights?ids=7');
+  } finally {
+    setConfig(previous);
+  }
+});
 
 function fixture(get, kind = 'partners', ids = [1]) {
   const store = createStore(() => ({}));

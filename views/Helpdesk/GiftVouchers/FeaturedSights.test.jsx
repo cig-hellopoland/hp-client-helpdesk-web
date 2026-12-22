@@ -90,6 +90,24 @@ test('wyszukiwanie działa lokalnie i zachowuje kolejność zapisu oraz obiekt s
   expect(get).toHaveBeenCalledTimes(1);
 });
 
+test('po powrocie z multimediów podmienia miniatury w obu listach i zachowuje szkic', async () => {
+  const { get, click, container, action, save } = setup();
+  click('Nowy szkic');
+  await wait(() => action('Dodaj Park · Łódź'));
+  fireEvent.click(action('Dodaj Park · Łódź'));
+  const link = container.querySelector('a[href="/market/sights/8/edit?tab=multimedia"]');
+  expect(link.target).toBe('_blank');
+  expect(link.textContent).toBe('Brak logo');
+  get.mockResolvedValueOnce({ data: {
+    items: sights.map(s => (s.id === 8 ? { ...s, logoUrl: '/images/park.png' } : s)),
+  } });
+  link.addEventListener('click', event => event.preventDefault());
+  fireEvent.click(link);
+  fireEvent.focus(window);
+  await wait(() => expect(container.querySelectorAll('img[src="/images/park.png"]').length).toBe(2));
+  expect(save()).toEqual([4, 404, 8]);
+});
+
 test('błąd katalogu nie kasuje wyboru, a ponowienie pobiera nazwy', async () => {
   const {
     get, click, action, save,

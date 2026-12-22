@@ -68,7 +68,10 @@ const css = `
 .gv-panel .gv-choices li{display:flex;align-items:center;gap:10px;min-height:58px;padding:8px 14px;border-bottom:1px solid #e8edf2}
 .gv-panel .gv-choices li:last-child{border-bottom:0}
 .gv-panel .gv-choices li:is(:hover,:focus-within){background:#f6f9fc}
-.gv-panel .gv-sight-label{min-width:0;flex:1;line-height:1.35}
+.gv-panel .gv-sight-info{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.gv-panel .gv-sight-info a{border-radius:5px;text-decoration:none}
+.gv-panel .gv-sight-info a:hover{box-shadow:0 0 0 1px #047469}
+.gv-panel .gv-sight-label{min-width:0;flex:1;line-height:1.35;overflow-wrap:anywhere}
 .gv-panel .gv-sight-label strong{display:block;font-weight:500}
 .gv-panel .gv-sight-label span,.gv-panel .gv-sight-label em{font-size:12px;color:#54657b}
 .gv-panel .gv-sight-label em{display:inline-block;font-style:normal;background:#fff2d6;color:#84480d;padding:1px 5px;border-radius:4px;margin-left:6px}
@@ -91,6 +94,7 @@ const css = `
 @media(max-width:940px){.gv-panel .gv-picker{grid-template-columns:1fr;gap:12px}.gv-panel .gv-choices{max-height:260px}}
 @media(max-width:640px){.gv-panel .gv-choices li{gap:6px;padding:8px;flex-wrap:wrap}.gv-panel ol.gv-choices li{display:grid;grid-template-columns:auto minmax(0,1fr)}.gv-panel .gv-pick-tools{grid-column:2;justify-content:end}.gv-panel .gv-pick-head{padding:10px}}
 @media(max-width:640px){.gv-panel{padding:10px}.gv-panel .gv-card{padding:12px}.gv-panel nav button{padding:10px 7px}.gv-panel .gv-field{width:100%}}
+@media(max-width:480px){.gv-panel .gv-sight-info{gap:7px}.gv-panel .gv-choices .gv-add{padding:0 6px}.gv-panel .gv-choices .gv-sight-info a span{width:56px!important}}
 `;
 export const Style = () => <style>{css}</style>;
 export const Button = ({ children, main, link, ...props }) => (

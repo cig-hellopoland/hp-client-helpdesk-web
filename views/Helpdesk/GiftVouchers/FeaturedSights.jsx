@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import Preview from 'components/SightLogo/Preview';
 import { Button } from './ui';
 
 const sourceType = PropTypes.shape({
@@ -23,7 +24,14 @@ function catalog(items) {
     let status = s.seasonalClosureActive ? 'Sezonowo nieczynne' : '';
     if (unavailable) status = 'Poza sprzedażą';
     byId.set(s.id, {
-      id: s.id, name: s.name, city, label, status, unavailable, search: normalize(label),
+      id: s.id,
+      name: s.name,
+      logoUrl: s.logoUrl,
+      city,
+      label,
+      status,
+      unavailable,
+      search: normalize(label),
     });
   });
   const list = Array.from(byId.values()).sort((a, b) => a.label.localeCompare(b.label, 'pl'));
@@ -38,7 +46,6 @@ export function useSightCatalog(http, active) {
     if (!active) return undefined;
     let cancelled = false;
     setFailed(false);
-    setData(null);
     async function load() {
       try {
         const response = await http.get('/sights', { headers: { 'Content-Language': 'pl-PL' } });
@@ -50,7 +57,7 @@ export function useSightCatalog(http, active) {
     load();
     return () => { cancelled = true; };
   }, [http, active, attempt]);
-  return { data, failed, retry: () => setAttempt(attempt + 1) };
+  return { data, failed, retry: () => setAttempt(previous => previous + 1) };
 }
 
 export function CatalogStatus({ source }) {
@@ -97,6 +104,20 @@ export default function FeaturedSights({
   const target = useRef(null);
   const [removed, setRemoved] = useState(null);
   const [positionMenu, setPositionMenu] = useState(null);
+  const openedEditor = useRef(false);
+  useEffect(() => {
+    const refresh = (event) => {
+      if (event.type === 'storage' ? event.key !== 'hp.sightLogo.updated' : !openedEditor.current) return;
+      openedEditor.current = false;
+      source.retry();
+    };
+    window.addEventListener('focus', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [source]);
 
   useEffect(() => {
     if (target.current == null || !chosen.current) return;
@@ -120,10 +141,21 @@ export default function FeaturedSights({
     const item = source.data && source.data.byId.get(id);
     if (!item) return <div className="gv-sight-label">{labelFor(source, id)}</div>;
     return (
-      <div className="gv-sight-label">
-        <strong>{item.name}</strong>
-        {item.city && <span>{item.city}</span>}
-        {item.status && <em>{item.status}</em>}
+      <div className="gv-sight-info">
+        <a
+          href={`/market/sights/${id}/edit?tab=multimedia`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Multimedia – ${item.label} (nowa karta)`}
+          onClick={() => { openedEditor.current = true; }}
+        >
+          <Preview name={item.name} logoUrl={item.logoUrl} />
+        </a>
+        <div className="gv-sight-label">
+          <strong>{item.name}</strong>
+          {item.city && <span>{item.city}</span>}
+          {item.status && <em>{item.status}</em>}
+        </div>
       </div>
     );
   };
@@ -133,6 +165,8 @@ export default function FeaturedSights({
       <p>
         Wybierz miejsca do sekcji „Bonem zapłacisz za bilety na przykład do:”.
         Bon działa także w innych obiektach.
+        <br />
+        Kliknij miniaturę lub „Brak logo”, żeby otworzyć multimedia obiektu w nowej karcie.
       </p>
       <CatalogStatus source={source} />
       <div className="gv-picker">

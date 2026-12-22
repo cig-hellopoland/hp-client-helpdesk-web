@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.6.37 — 2026-12-22
+
+- Dodałem [edycję logo obiektu](docs/2026-12-22-logo-obiektu.md) w Multimediach i podgląd po obu stronach wyboru atrakcji w konfiguracji bonów. Na wąskim ekranie menu tych dwóch widoków zajmuje mniej miejsca.
+
 ## 1.6.35 — 2026-12-22
 
 - Dodałem panel bonów, podgląd wersji, zarządzanie szkicami, wybór atrakcji i raporty.

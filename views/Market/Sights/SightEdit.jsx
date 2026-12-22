@@ -32,6 +32,8 @@ import Layout from 'components/Layout';
 import ContentTranslation from 'components/ContentTranslation';
 import CategoriesForm from 'components/CategoriesForm';
 import TagsForm from 'components/TagsForm';
+import SightLogoEditor from 'components/SightLogo/Editor';
+import { selectors as profileSelectors } from 'redux/profile';
 import SightForm from './components/SightForm';
 import SightMultimediaForm from './components/SightMultimediaForm';
 import SightEvents from './components/SightEvents';
@@ -73,6 +75,7 @@ const normalizeSearchValue = value => (value || '')
   .replace(/[\u0300-\u036f]/g, '');
 
 const TAB_BY_QUERY_PARAM = {
+  multimedia: 3,
   offers: 4,
 };
 
@@ -82,6 +85,7 @@ class SightEdit extends React.Component {
   formikRef = React.createRef();
 
   state = {
+    savedLogo: undefined,
     availableTranslations: CONTENT_LANGUAGES,
     selectedTab: 0,
     selectedTranslation: DEFAULT_LANGUAGE,
@@ -505,6 +509,11 @@ class SightEdit extends React.Component {
       classes, item, itemId, partnerId: initialPartnerId, partners,
     } = this.props;
     const { defaultLanguage, partnerId: itemPartnerId } = item || {};
+    const { savedLogo } = this.state;
+    const { profile } = this.props;
+    const roles = (profile && profile.roles) || [];
+    const canEditLogo = ['ADMIN', 'ROOT', 'SALESMAN', 'HELPDESK_PARTNER_MANAGER',
+      'HELPDESK_CONTENT_MANAGER'].some(role => roles.includes(role));
     const partnerId = itemPartnerId || initialPartnerId || selectedPartnerId || null;
 
     const pageTitle = itemId ? 'Edycja obiektów' : 'Nowy obiekt';
@@ -526,9 +535,9 @@ class SightEdit extends React.Component {
               <Grid container spacing={16} alignItems="center">
                 {!itemId && (
                   <Grid item>
-                  <Button color="primary" onClick={this.handleCancel}>
+                    <Button color="primary" onClick={this.handleCancel}>
                     Anuluj
-                  </Button>
+                    </Button>
                   </Grid>
                 )}
                 <Grid item>
@@ -659,6 +668,13 @@ class SightEdit extends React.Component {
               translation="pl-PL"
             />
           )}
+          {selectedTab === 3 && item && item.id === itemId && (
+            <SightLogoEditor
+              sight={savedLogo === undefined ? item : { ...item, logoUrl: savedLogo }}
+              canEdit={canEditLogo}
+              onSaved={url => this.setState({ savedLogo: url })}
+            />
+          )}
           {selectedTab === 3
             && (
               <SightMultimediaForm
@@ -721,6 +737,7 @@ SightEdit.propTypes = {
     id: PropTypes.number,
     label: PropTypes.string,
   }),
+  profile: PropTypes.shape({ roles: PropTypes.arrayOf(PropTypes.string) }),
   returnTo: PropTypes.string,
   router: PropTypes.shape({}).isRequired,
   successMessage: PropTypes.string,
@@ -729,6 +746,7 @@ SightEdit.propTypes = {
 };
 
 SightEdit.defaultProps = {
+  profile: null,
   itemId: null,
   partnerId: null,
   error: null,
@@ -739,6 +757,7 @@ SightEdit.defaultProps = {
 };
 
 const mapStateToProps = state => ({
+  profile: profileSelectors.getProfile(state),
   error: sightsSelectors.getError(state),
   item: sightsSelectors.getSight(state),
   partners: partnersSelectors.getList(state),
